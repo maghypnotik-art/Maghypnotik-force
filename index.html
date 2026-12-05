@@ -1,3 +1,384 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#fffdf7"><link rel="manifest" href="manifest.json"><title>Notes</title><style>*{box-sizing:border-box}body{margin:0;background:#fffdf7;color:#222;font:17px -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:680px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;color:#99720a}button,input,textarea{font:inherit}button{border:0;background:none;color:#99720a;padding:12px;cursor:pointer}h1{font-size:32px}small{color:#777}li{padding:5px 0}input,textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin:6px 0 15px;background:white;color:#222}textarea{height:180px}.primary{background:#a67d12;color:white;border-radius:10px;width:100%;margin:5px 0}.note{border-bottom:1px solid #ddd;padding:18px 0;cursor:pointer}#status{white-space:pre-wrap;font-size:14px;color:#666} [hidden]{display:none!important}</style><main><header><button id="back">‹ Notes</button><button id="menu">•••</button></header><section id="home"><h1>Notes</h1><div class="note" id="open"><strong id="label"></strong><br><small>Liste de destinations</small></div><div class="note" id="ordinary">Liste de courses<br><small>Pain, café, fruits</small></div></section><section id="note" hidden><small>Notes</small><h1 id="heading"></h1><ol id="list"></ol></section><section id="dummy" hidden><h1>Liste de courses</h1>Pain<br>Café<br>Fruits</section><section id="settings" hidden><h1>Réglages magicien</h1><label>Titre<input id="title"></label><label>Élément à forcer<input id="target"></label><label>Liste (un élément par ligne)<textarea id="items"></textarea></label><button class="primary" id="save">Enregistrer</button><label>Numéro manuel<input id="number" type="number" min="1" max="100" value="47"></label><button class="primary" id="force">Forcer et afficher</button><button class="primary" id="listen">Écouter un numéro</button><button id="stop">Arrêter l'écoute</button><button id="reset">Réinitialiser le forçage</button><p id="status" role="status"></p></section></main><script>
-const $=id=>document.getElementById(id);const defaults='Paris,Londres,Rome,Madrid,Barcelone,Lisbonne,Berlin,Amsterdam,Bruxelles,Vienne,Prague,Athènes,Dublin,Oslo,Stockholm,Helsinki,Copenhague,Varsovie,Budapest,Zurich,Genève,Venise,Florence,Milan,Naples,Palerme,Porto,Séville,Valence,Malaga,Nice,Marseille,Lyon,Bordeaux,Annecy,Monaco,Édimbourg,Glasgow,Manchester,Liverpool,New York,Los Angeles,Miami,Chicago,Boston,San Francisco,Las Vegas,Seattle,Toronto,Montréal,Vancouver,Québec,Mexico,Cancún,La Havane,Bogota,Lima,Rio de Janeiro,São Paulo,Buenos Aires,Santiago,Marrakech,Casablanca,Tunis,Le Caire,Le Cap,Nairobi,Dakar,Dubaï,Abou Dhabi,Doha,Istanbul,Amman,Mumbai,New Delhi,Bangkok,Phuket,Singapour,Kuala Lumpur,Jakarta,Bali,Manille,Hanoï,Hô Chi Minh-Ville,Hong Kong,Pékin,Shanghai,Séoul,Tokyo,Kyoto,Osaka,Taipei,Sydney,Melbourne,Perth,Auckland,Wellington,Reykjavik,Tallinn,Riga'.split(',');let cfg={title:'Destinations de voyage',target:'Tokyo',items:defaults};try{cfg=JSON.parse(localStorage.getItem('mf'))||cfg}catch{}let chosen=null,rec=null;function show(id){for(const x of ['home','note','dummy','settings'])$(x).hidden=x!==id;$('menu').hidden=id==='dummy';window.scrollTo(0,0)}function draw(){let a=cfg.items.slice();if(chosen&&chosen<=a.length){let i=a.indexOf(cfg.target);if(i>=0)[a[i],a[chosen-1]]=[a[chosen-1],a[i]];else a[chosen-1]=cfg.target}$('label').textContent=$('heading').textContent=cfg.title;$('list').replaceChildren(...a.map(v=>{let l=document.createElement('li');l.textContent=v;return l}))}function settings(){$('title').value=cfg.title;$('target').value=cfg.target;$('items').value=cfg.items.join('\n');show('settings')}function save(){let a=$('items').value.split('\n').map(s=>s.trim()).filter(Boolean),t=$('target').value.trim();if(a.length!==100||!t){$('status').textContent='Il faut exactement 100 éléments et une cible.';return false}cfg={title:$('title').value.trim()||'Ma liste',target:t,items:a};try{localStorage.setItem('mf',JSON.stringify(cfg));$('status').textContent='Réglages enregistrés.'}catch{$('status').textContent='Sauvegarde locale indisponible.'}draw();return true}function force(n){if(!Number.isInteger(n)||n<1||n>100){$('status').textContent='Numéro invalide.';return}chosen=n;draw();show('note')}const units=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];function fr(n){if(n<20)return units[n];if(n===100)return 'cent';if(n>=80)return 'quatre-vingt'+(n===80?'s':'-'+fr(n-80));if(n>=70)return 'soixante'+(n===71?'-et-':'-')+fr(n-60);return ['','','vingt','trente','quarante','cinquante','soixante'][Math.floor(n/10)]+(n%10===0?'':n%10===1?'-et-un':'-'+units[n%10])}const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();function parse(s){let p=norm(s).replace(/^(je choisis|je prends|je vais prendre|le numero|numero|le)\s+/,'').replace(/^(le numero|numero|le)\s+/,'');if(/^\d+$/.test(p))return Number(p);for(let n=1;n<=100;n++)if(norm(fr(n))===p)return n;return null}$('listen').onclick=()=>{if(rec||!save())return;let R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$('status').textContent='API vocale indisponible.';return}try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';let r=new R();rec=r;r.lang='fr-FR';r.interimResults=false;r.continuous=false;r.onstart=()=> $('status').textContent='Écoute active…';r.onerror=e=>$('status').textContent='Erreur vocale : '+e.error;r.onend=()=>{rec=null};r.onresult=e=>{let s=e.results[0][0].transcript,n=parse(s);$('status').textContent='Entendu : '+s;if(n>=1&&n<=100)force(n);else $('status').textContent+=' — numéro non reconnu, réessayer.'};r.start()}catch(e){rec=null;$('status').textContent=e.message}};$('stop').onclick=()=>rec?.abort();$('save').onclick=save;$('force').onclick=()=>{if(save())force(Number($('number').value))};$('reset').onclick=()=>{chosen=null;draw();$('status').textContent='Forçage réinitialisé.'};$('menu').onclick=settings;$('back').onclick=()=>show('home');$('open').onclick=()=>{draw();show('note')};$('ordinary').onclick=()=>show('dummy');draw();show('home');if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></html>
+
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fffdf7">
+<link rel="manifest" href="manifest.json">
+<title>Notes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fffdf7;color:#222;font:17px -apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:680px;margin:auto;padding:24px}
+header{display:flex;justify-content:space-between;align-items:center;color:#99720a}
+button,input,textarea{font:inherit}
+button{border:0;background:none;color:#99720a;padding:12px;cursor:pointer}
+h1{font-size:32px}
+small{color:#777}
+li{padding:5px 0}
+input,textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;margin:6px 0 15px;background:white;color:#222}
+textarea{height:180px}
+.primary{background:#a67d12;color:white;border-radius:10px;width:100%;margin:5px 0}
+.note{border-bottom:1px solid #ddd;padding:18px 0;cursor:pointer}
+#status{white-space:pre-wrap;font-size:14px;color:#666}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header>
+<button id="back">‹ Notes</button>
+<button id="menu">•••</button>
+</header>
+
+<section id="home">
+<h1>Notes</h1>
+<div class="note" id="open">
+<strong id="label"></strong><br>
+<small>Liste de destinations</small>
+</div>
+<div class="note" id="ordinary">
+Liste de courses<br>
+<small>Pain, café, fruits</small>
+</div>
+</section>
+
+<section id="note" hidden>
+<small>Notes</small>
+<h1 id="heading"></h1>
+<ol id="list"></ol>
+</section>
+
+<section id="dummy" hidden>
+<h1>Liste de courses</h1>
+Pain<br>Café<br>Fruits
+</section>
+
+<section id="settings" hidden>
+<h1>Réglages magicien</h1>
+<label>Titre<input id="title"></label>
+<label>Élément à forcer<input id="target"></label>
+<label>Liste (un élément par ligne)<textarea id="items"></textarea></label>
+<button class="primary" id="save">Enregistrer</button>
+<label>Numéro manuel<input id="number" type="number" min="1" max="100" value="47"></label>
+<button class="primary" id="force">Forcer et afficher</button>
+<button class="primary" id="listen">Écouter un numéro</button>
+<button id="stop">Arrêter l'écoute</button>
+<button id="reset">Réinitialiser le forçage</button>
+<p id="status" role="status"></p>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const defaults = 'Paris,Londres,Rome,Madrid,Barcelone,Lisbonne,Berlin,Amsterdam,Bruxelles,Vienne,Prague,Athènes,Dublin,Oslo,Stockholm,Helsinki,Copenhague,Varsovie,Budapest,Zurich,Genève,Venise,Florence,Milan,Naples,Palerme,Porto,Séville,Valence,Malaga,Nice,Marseille,Lyon,Bordeaux,Annecy,Monaco,Édimbourg,Glasgow,Manchester,Liverpool,New York,Los Angeles,Miami,Chicago,Boston,San Francisco,Las Vegas,Seattle,Toronto,Montréal,Vancouver,Québec,Mexico,Cancún,La Havane,Bogota,Lima,Rio de Janeiro,São Paulo,Buenos Aires,Santiago,Marrakech,Casablanca,Tunis,Le Caire,Le Cap,Nairobi,Dakar,Dubaï,Abou Dhabi,Doha,Istanbul,Amman,Mumbai,New Delhi,Bangkok,Phuket,Singapour,Kuala Lumpur,Jakarta,Bali,Manille,Hanoï,Hô Chi Minh-Ville,Hong Kong,Pékin,Shanghai,Séoul,Tokyo,Kyoto,Osaka,Taipei,Sydney,Melbourne,Perth,Auckland,Wellington,Reykjavik,Tallinn,Riga'.split(',');
+
+let cfg = {
+ title:'Destinations de voyage',
+ target:'Tokyo',
+ items:defaults
+};
+
+try {
+ cfg = JSON.parse(localStorage.getItem('mf')) || cfg;
+} catch {}
+
+let chosen = null;
+let rec = null;
+let timer = null;
+
+function show(id) {
+ for(const x of ['home','note','dummy','settings'])
+  $(x).hidden = x !== id;
+ $('menu').hidden = id === 'dummy';
+ window.scrollTo(0,0);
+}
+
+function draw() {
+ let a = cfg.items.slice();
+ if(chosen && chosen <= a.length) {
+  let i = a.indexOf(cfg.target);
+  if(i >= 0)
+   [a[i],a[chosen-1]] = [a[chosen-1],a[i]];
+  else
+   a[chosen-1] = cfg.target;
+ }
+ $('label').textContent = cfg.title;
+ $('heading').textContent = cfg.title;
+ $('list').replaceChildren(...a.map(v => {
+  let l = document.createElement('li');
+  l.textContent = v;
+  return l;
+ }));
+}
+
+function settings() {
+ $('title').value = cfg.title;
+ $('target').value = cfg.target;
+ $('items').value = cfg.items.join('\n');
+ show('settings');
+}
+
+function save() {
+ let a = $('items').value.split('\n')
+  .map(s => s.trim()).filter(Boolean);
+ let t = $('target').value.trim();
+
+ if(a.length !== 100 || !t) {
+  $('status').textContent =
+   'Il faut exactement 100 éléments et une cible.';
+  return false;
+ }
+
+ cfg = {
+  title:$('title').value.trim() || 'Ma liste',
+  target:t,
+  items:a
+ };
+
+ try {
+  localStorage.setItem('mf',JSON.stringify(cfg));
+  $('status').textContent = 'Réglages enregistrés.';
+ } catch {
+  $('status').textContent = 'Sauvegarde locale indisponible.';
+ }
+
+ draw();
+ return true;
+}
+
+function force(n) {
+ if(!Number.isInteger(n) || n < 1 || n > 100) {
+  $('status').textContent = 'Numéro invalide.';
+  return;
+ }
+ chosen = n;
+ $('number').value = n;
+ draw();
+ show('note');
+}
+
+const units = [
+ 'zéro','un','deux','trois','quatre','cinq',
+ 'six','sept','huit','neuf','dix','onze',
+ 'douze','treize','quatorze','quinze','seize',
+ 'dix-sept','dix-huit','dix-neuf'
+];
+
+function fr(n) {
+ if(n < 20) return units[n];
+ if(n === 100) return 'cent';
+ if(n >= 80)
+  return 'quatre-vingt'+(n===80?'s':'-'+fr(n-80));
+ if(n >= 70)
+  return 'soixante'+(n===71?'-et-':'-')+fr(n-60);
+
+ return ['','','vingt','trente','quarante',
+ 'cinquante','soixante'][Math.floor(n/10)]
+ +(n%10===0?'':n%10===1?'-et-un':'-'+units[n%10]);
+}
+
+const norm = s => s.toLowerCase()
+ .normalize('NFD')
+ .replace(/[\u0300-\u036f]/g,'')
+ .replace(/[^a-z0-9]+/g,' ')
+ .trim();
+
+const numberWords = new Map();
+
+for(let n=1;n<=100;n++) {
+ let word = norm(fr(n));
+ numberWords.set(word,n);
+ numberWords.set(word.replace(/ et /g,' '),n);
+}
+
+numberWords.set('une',1);
+numberWords.set('quatre vingt',80);
+
+function parse(s) {
+ let words = norm(s).split(' ');
+ let found = [];
+
+ for(let i=0;i<words.length;) {
+  if(/^\d+$/.test(words[i])) {
+   found.push(Number(words[i]));
+   i++;
+   continue;
+  }
+
+  let matched = false;
+
+  for(let len=Math.min(6,words.length-i);len>=1;len--) {
+   let phrase = words.slice(i,i+len).join(' ');
+
+   if(numberWords.has(phrase)) {
+    let n = numberWords.get(phrase);
+
+    if(phrase !== 'un' && phrase !== 'une'
+       || words.length === 1
+       || i === words.length-1
+       || words[i-1] === 'numero') {
+     found.push(n);
+    }
+
+    i += len;
+    matched = true;
+    break;
+   }
+  }
+
+  if(!matched) i++;
+ }
+
+ if(!found.length) return null;
+ let n = found[found.length-1];
+ return n>=1 && n<=100 ? n : null;
+}
+
+function finish(r,message) {
+ if(rec !== r) return;
+
+ rec = null;
+ clearTimeout(timer);
+ timer = null;
+
+ r.onstart = null;
+ r.onresult = null;
+ r.onerror = null;
+ r.onend = null;
+
+ try { r.abort(); } catch {}
+
+ try {
+  if(navigator.audioSession)
+   navigator.audioSession.type = 'auto';
+ } catch {}
+
+ $('listen').textContent = 'Écouter un numéro';
+
+ if(message)
+  $('status').textContent = message;
+}
+
+$('listen').onclick = () => {
+ if(rec) {
+  finish(rec,'Écoute annulée.');
+  return;
+ }
+
+ if(!save()) return;
+
+ let R = window.SpeechRecognition ||
+         window.webkitSpeechRecognition;
+
+ if(!R) {
+  $('status').textContent = 'API vocale indisponible.';
+  return;
+ }
+
+ let r;
+
+ try {
+  if(navigator.audioSession)
+   navigator.audioSession.type = 'play-and-record';
+
+  r = new R();
+  rec = r;
+
+  r.lang = 'fr-FR';
+  r.interimResults = false;
+  r.continuous = false;
+  r.maxAlternatives = 1;
+
+  $('listen').textContent = 'Annuler l’écoute';
+  $('status').textContent = 'Activation du microphone…';
+
+  r.onstart = () => {
+   if(rec === r)
+    $('status').textContent = 'Écoute active…';
+  };
+
+  r.onresult = e => {
+   if(rec !== r) return;
+
+   let s = e.results[e.resultIndex || 0][0].transcript;
+   let n = parse(s);
+
+   if(n !== null) {
+    finish(r,'Entendu : '+s+'\nNuméro reconnu : '+n);
+    force(n);
+   } else {
+    finish(r,'Entendu : '+s+'\nNuméro non reconnu. Réessayer.');
+   }
+  };
+
+  r.onerror = e => {
+   finish(r,'Erreur vocale : '+e.error);
+  };
+
+  r.onend = () => {
+   finish(r,'Écoute terminée. Prêt à réessayer.');
+  };
+
+  timer = setTimeout(() => {
+   finish(r,'Délai dépassé. Réessayer.');
+  },15000);
+
+  r.start();
+
+ } catch(e) {
+  if(r && rec === r)
+   finish(r,'Erreur : '+e.message);
+  else {
+   rec = null;
+   $('listen').textContent = 'Écouter un numéro';
+   $('status').textContent = e.message;
+  }
+ }
+};
+
+$('stop').onclick = () => {
+ if(rec) finish(rec,'Écoute arrêtée.');
+ else $('status').textContent = 'Microphone inactif.';
+};
+
+$('save').onclick = save;
+
+$('force').onclick = () => {
+ if(rec) finish(rec);
+ if(save()) force(Number($('number').value));
+};
+
+$('reset').onclick = () => {
+ if(rec) finish(rec);
+ chosen = null;
+ draw();
+ $('status').textContent = 'Forçage réinitialisé.';
+};
+
+$('menu').onclick = settings;
+
+$('back').onclick = () => {
+ if(rec) finish(rec,'Écoute arrêtée.');
+ show('home');
+};
+
+$('open').onclick = () => {
+ draw();
+ show('note');
+};
+
+$('ordinary').onclick = () => show('dummy');
+
+draw();
+show('home');
+
+if('serviceWorker' in navigator &&
+ location.protocol === 'https:')
+ navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
