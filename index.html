@@ -491,7 +491,50 @@ logout.onclick = async () => {
   status.textContent = 'Erreur : ' + e.code;
  }
 };
+
+// V1.3.2 - Lecture Firebase
+
+const readForce = document.createElement('button');
+readForce.className = 'primary';
+readForce.textContent = 'Lire le numéro Firebase';
+panel.appendChild(readForce);
+
+readForce.onclick = async () => {
+ if (!auth.currentUser) {
+  status.textContent = 'Firebase : non connecté';
+  return;
+ }
+
+ try {
+  const token = await auth.currentUser.getIdToken();
+
+  const response = await fetch(
+   firebaseConfig.databaseURL +
+   '/force.json?auth=' +
+   encodeURIComponent(token),
+   { cache: 'no-store' }
+  );
+
+  if (!response.ok) {
+   throw new Error('HTTP ' + response.status);
+  }
+
+  const n = await response.json();
+
+  if (Number.isInteger(n) && n >= 1 && n <= 100) {
+   status.textContent = 'Numéro Firebase : ' + n;
+   status.style.color = 'green';
+  } else {
+   status.textContent = 'Aucun numéro valide';
+   status.style.color = 'orange';
+  }
+
+ } catch (e) {
+  status.textContent = 'Erreur : ' + e.message;
+  status.style.color = 'red';
+ }
+};
+
 </script>
 </body>
 </html>
-
