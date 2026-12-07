@@ -379,6 +379,119 @@ show('home');
 if('serviceWorker' in navigator &&
  location.protocol === 'https:')
  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+
+import {
+ getAuth,
+ setPersistence,
+ browserLocalPersistence,
+ signInWithEmailAndPassword,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyC3AFerDNy7E5Cx4F2nMCzkmr87n65umVg",
+ authDomain: "maghypnotik-force.firebaseapp.com",
+ databaseURL: "https://maghypnotik-force-default-rtdb.europe-west1.firebasedatabase.app",
+ projectId: "maghypnotik-force",
+ storageBucket: "maghypnotik-force.firebasestorage.app",
+ messagingSenderId: "561921985596",
+ appId: "1:561921985596:web:f59c12fd2df0370c82c739"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+const panel = document.createElement('div');
+
+panel.innerHTML = `
+<hr>
+<h2>Connexion Firebase</h2>
+
+<label>Adresse e-mail
+<input id="fbEmail" type="email"
+autocomplete="username">
+</label>
+
+<label>Mot de passe
+<input id="fbPassword" type="password"
+autocomplete="current-password">
+</label>
+
+<button class="primary" id="fbLogin">
+Se connecter
+</button>
+
+<button id="fbLogout" hidden>
+Se déconnecter
+</button>
+
+<p id="fbStatus" role="status">
+Vérification de la connexion…
+</p>
+`;
+
+document.getElementById('settings').appendChild(panel);
+
+const email = document.getElementById('fbEmail');
+const password = document.getElementById('fbPassword');
+const login = document.getElementById('fbLogin');
+const logout = document.getElementById('fbLogout');
+const status = document.getElementById('fbStatus');
+
+onAuthStateChanged(auth, user => {
+ const connected = !!user;
+
+ email.parentElement.hidden = connected;
+ password.parentElement.hidden = connected;
+ login.hidden = connected;
+ logout.hidden = !connected;
+
+ status.textContent = connected
+  ? 'Firebase : connecté'
+  : 'Firebase : non connecté';
+
+ status.style.color = connected
+  ? 'green'
+  : '#666';
+});
+
+login.onclick = async () => {
+ login.disabled = true;
+ status.textContent = 'Connexion en cours…';
+
+ try {
+  await setPersistence(auth, browserLocalPersistence);
+
+  await signInWithEmailAndPassword(
+   auth,
+   email.value.trim(),
+   password.value
+  );
+
+ } catch(e) {
+  status.textContent = 'Erreur : ' + e.code;
+  status.style.color = 'red';
+
+ } finally {
+  password.value = '';
+  login.disabled = false;
+ }
+};
+
+logout.onclick = async () => {
+ try {
+  await signOut(auth);
+ } catch(e) {
+  status.textContent = 'Erreur : ' + e.code;
+ }
+};
 </script>
 </body>
 </html>
+
