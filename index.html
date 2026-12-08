@@ -524,6 +524,7 @@ readForce.onclick = async () => {
   if (Number.isInteger(n) && n >= 1 && n <= 100) {
    status.textContent = 'Numéro Firebase : ' + n;
    status.style.color = 'green';
+   force(n);
   } else {
    status.textContent = 'Aucun numéro valide';
    status.style.color = 'orange';
