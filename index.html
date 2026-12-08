@@ -24,9 +24,12 @@ textarea{height:180px}
 .note{border-bottom:1px solid #ddd;padding:18px 0;cursor:pointer}
 #status{white-space:pre-wrap;font-size:14px;color:#666}
 [hidden]{display:none!important}
+ body.firebase-loading #list {
+  visibility: hidden;
+}
 </style>
 </head>
-<body>
+<body class="firebase-loading">
 <main>
 <header>
 <button id="back">‹ Notes</button>
@@ -158,6 +161,7 @@ function force(n) {
  chosen = n;
  $('number').value = n;
  draw();
+ document.body.classList.remove('firebase-loading');
  show('note');
 }
 
@@ -459,6 +463,11 @@ onAuthStateChanged(auth, user => {
  status.style.color = connected
   ? 'green'
   : '#666';
+   if (connected) {
+  readForce.click();
+} else {
+  document.body.classList.remove('firebase-loading');
+}
 });
 
 login.onclick = async () => {
@@ -498,13 +507,16 @@ const readForce = document.createElement('button');
 readForce.className = 'primary';
 readForce.textContent = 'Lire le numéro Firebase';
 panel.appendChild(readForce);
-
+let firebaseReading = false;
 readForce.onclick = async () => {
  if (!auth.currentUser) {
   status.textContent = 'Firebase : non connecté';
   return;
  }
 
+ if (firebaseReading) return;
+firebaseReading = true;
+ document.body.classList.add('firebase-loading');
  try {
   const token = await auth.currentUser.getIdToken();
 
@@ -533,9 +545,18 @@ readForce.onclick = async () => {
  } catch (e) {
   status.textContent = 'Erreur : ' + e.message;
   status.style.color = 'red';
- }
-};
-
+} finally {
+  firebaseReading = false;
+  document.body.classList.remove('firebase-loading');
+}
+ };
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    document.body.classList.add('firebase-loading');
+  } else if (document.visibilityState === 'visible' && auth.currentUser) {
+    readForce.click();
+  }
+});
 </script>
 </body>
 </html>
