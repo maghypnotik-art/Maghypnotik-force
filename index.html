@@ -33,7 +33,56 @@ textarea{height:180px}
 body:has(#home:not([hidden])) {
   background: #f2f2f7;
 }
+/* Fond des notes ouvertes */
+body:has(#note:not([hidden])),
+body:has(#dummy:not([hidden])) {
+  background: #ffffff;
+ color: #000000;
+}
+ /* Typographie des notes ouvertes */
+#note h1,
+#dummy h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin: 16px 0;
+}
 
+#note li,
+#dummy li {
+  font-size: 17px;
+  line-height: 1.4;
+  padding: 3px 0;
+}
+ /* Alignement des listes */
+#note ol,
+#dummy ol {
+  padding-left: 28px;
+  margin-top: 8px;
+  margin-bottom: 16px;
+}
+ /* Navigation des notes ouvertes */
+body:has(#note:not([hidden])) header button,
+body:has(#dummy:not([hidden])) header button {
+  color: #d4a72c;
+  font-size: 17px;
+  font-weight: 500;
+}
+ /* Barre de navigation fixe */
+body:has(#note:not([hidden])) header,
+body:has(#dummy:not([hidden])) header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: #ffffff;
+}
+ /* Espacement de la navigation */
+body:has(#note:not([hidden])) header button,
+body:has(#dummy:not([hidden])) header button {
+  padding: 10px 0;
+   min-height: 44px;
+  min-width: 44px;
+}
 #home h1 {
   font-size: 34px;
   font-weight: 700;
@@ -150,6 +199,125 @@ body:has(#home:not([hidden])) header button {
 .notes-search input::placeholder {
   color: #8e8e93;
 }
+ /* Boutons de recherche */
+
+.notes-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.notes-search {
+  flex: 1;
+  min-width: 0;
+}
+
+#clearSearch,
+#closeSearch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+#clearSearch {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: #111;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#closeSearch {
+  width: 50px;
+  height: 50px;
+  border: 1px solid rgba(0,0,0,0.12);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.75);
+  color: #111;
+  font-size: 32px;
+  font-weight: 400;
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+}
+
+#clearSearch[hidden],
+#closeSearch[hidden] {
+  display: none;
+}
+
+#notesSearch::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  display: none;
+}
+/* Mode recherche actif */
+
+body.search-active #home > h1,
+body.search-active .notes-count,
+body.search-active .notes-period {
+  display: none;
+}
+
+body.search-active header {
+  display: none;
+}
+
+body.search-active #home {
+  padding-top: 20px;
+}
+
+body.search-active .notes-toolbar {
+  bottom: calc(8px + var(--keyboard-offset, 0px));
+}
+
+body.search-active #home .note {
+  border-radius: 22px;
+  margin-bottom: 8px;
+}
+
+#home .note[hidden] {
+  display: none;
+}
+ /* Présentation des résultats de recherche */
+
+#searchResultsHeader:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0 14px;
+  font-size: 17px;
+}
+
+#searchResultsCount {
+  color: #8e8e93;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+#noSearchResults {
+  text-align: center;
+  color: #8e8e93;
+  font-size: 16px;
+  padding: 40px 0;
+}
+
+#searchResultsHeader[hidden],
+#noSearchResults[hidden] {
+  display: none;
+}
+ /* Mise en évidence de la recherche */
+
+.search-highlight {
+  color: #d4a72c;
+  background: transparent;
+  font-weight: inherit;
+}
 </style>
 </head>
 <body class="firebase-loading">
@@ -164,7 +332,14 @@ body:has(#home:not([hidden])) header button {
   <small class="notes-count">2 notes</small>
 
   <h2 class="notes-period">7 jours précédents</h2>
+<div id="searchResultsHeader" hidden>
+  <strong>Meilleurs résultats</strong>
+  <span id="searchResultsCount"></span>
+</div>
 
+<div id="noSearchResults" hidden>
+  Aucun résultat
+</div>
   <div class="note" id="open">
     <strong id="label"></strong><br>
     <small>Liste de destinations</small>
@@ -174,15 +349,19 @@ body:has(#home:not([hidden])) header button {
     <strong>Liste de courses</strong><br>
     <small>Pain, café, fruits</small>
   </div>
- <footer class="notes-toolbar">
+ 
+<footer class="notes-toolbar">
   <div class="notes-search">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <circle cx="10.5" cy="10.5" r="6.5"/>
       <path d="M16 16l5 5"/>
     </svg>
     <input id="notesSearch" type="search" placeholder="Recherche" aria-label="Rechercher une note">
+    <button id="clearSearch" type="button" aria-label="Effacer la recherche" hidden>×</button>
   </div>
+  <button id="closeSearch" type="button" aria-label="Fermer la recherche" hidden>×</button>
 </footer>
+
 </section>
 
 <section id="note" hidden>
@@ -231,10 +410,16 @@ let rec = null;
 let timer = null;
 
 function show(id) {
- for(const x of ['home','note','dummy','settings'])
-  $(x).hidden = x !== id;
- $('menu').hidden = id === 'dummy';
- window.scrollTo(0,0);
+  if (id !== 'home' &&
+      document.body.classList.contains('search-active')) {
+    document.getElementById('closeSearch').click();
+  }
+
+  for(const x of ['home','note','dummy','settings'])
+    $(x).hidden = x !== id;
+
+  $('menu').hidden = id === 'dummy';
+  window.scrollTo(0,0);
 }
 
 function draw() {
@@ -521,13 +706,110 @@ if('serviceWorker' in navigator &&
  location.protocol === 'https:')
  navigator.serviceWorker.register('./sw.js').catch(()=>{});
 // Recherche des notes
-document.getElementById('notesSearch').addEventListener('input', function () {
-  const query = this.value.toLowerCase().trim();
+const notesSearch = document.getElementById('notesSearch');
+const clearSearch = document.getElementById('clearSearch');
+const closeSearch = document.getElementById('closeSearch');
+
+function updateNotesSearch() {
+  const query = notesSearch.value.toLowerCase().trim();
+  let count = 0;
 
   document.querySelectorAll('#home .note').forEach(note => {
-    note.hidden = !note.textContent.toLowerCase().includes(query);
-  });
+  const match = note.textContent.toLowerCase().includes(query);
+  note.hidden = !match;
+
+  if (match) count++;
+
+  const title = note.querySelector('strong');
+  if (!title) return;
+
+  const original = title.textContent;
+  title.textContent = original;
+
+  if (query && match) {
+    const index = original.toLowerCase().indexOf(query);
+
+    if (index !== -1) {
+      const highlight = document.createElement('span');
+      highlight.className = 'search-highlight';
+      highlight.textContent = original.slice(index, index + query.length);
+
+      title.replaceChildren(
+        original.slice(0, index),
+        highlight,
+        original.slice(index + query.length)
+      );
+    }
+  }
 });
+
+  clearSearch.hidden = notesSearch.value.length === 0;
+
+  const resultsHeader = document.getElementById('searchResultsHeader');
+  const resultsCount = document.getElementById('searchResultsCount');
+  const noResults = document.getElementById('noSearchResults');
+
+  resultsHeader.hidden = query === '' || count === 0;
+  noResults.hidden = query === '' || count > 0;
+
+  resultsCount.textContent = count + (count === 1 ? ' trouvée' : ' trouvées');
+}
+
+notesSearch.addEventListener('focus', () => {
+  document.body.classList.add('search-active');
+  closeSearch.hidden = false;
+  window.scrollTo(0, 0);
+});
+
+notesSearch.addEventListener('input', () => {
+  document.body.classList.add('search-active');
+  closeSearch.hidden = false;
+  updateNotesSearch();
+});
+
+clearSearch.addEventListener('click', () => {
+  notesSearch.value = '';
+  updateNotesSearch();
+  notesSearch.focus();
+});
+
+closeSearch.addEventListener('click', () => {
+  notesSearch.value = '';
+  updateNotesSearch();
+  notesSearch.blur();
+  closeSearch.hidden = true;
+  document.body.classList.remove('search-active');
+  window.scrollTo(0, 0);
+});
+ // Adaptation au clavier iOS
+
+function updateKeyboardOffset() {
+  const viewport = window.visualViewport;
+
+  if (!viewport) return;
+
+  const offset = Math.max(
+    0,
+    window.innerHeight - viewport.height - viewport.offsetTop
+  );
+
+  document.documentElement.style.setProperty(
+    '--keyboard-offset',
+    offset + 'px'
+  );
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener(
+    'resize', updateKeyboardOffset
+  );
+
+  window.visualViewport.addEventListener(
+    'scroll', updateKeyboardOffset
+  );
+
+  updateKeyboardOffset();
+}
 </script>
 
 <script type="module">
