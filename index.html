@@ -278,6 +278,8 @@ body.search-active .notes-toolbar {
 /* Stabilisation pendant la recherche */
 body.search-active {
   position: fixed;
+  top: var(--viewport-top, 0px);
+  left: 0;
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
@@ -802,6 +804,10 @@ function updateKeyboardOffset() {
     '--keyboard-offset',
     offset + 'px'
   );
+ document.documentElement.style.setProperty(
+  '--viewport-top',
+  viewport.offsetTop + 'px'
+);
 }
 
 if (window.visualViewport) {
