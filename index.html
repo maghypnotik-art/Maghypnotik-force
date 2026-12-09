@@ -28,6 +28,128 @@ textarea{height:180px}
  body.firebase-loading #list {
   visibility: hidden;
 }
+ /* V1.4.1 - Interface accueil */
+
+body:has(#home:not([hidden])) {
+  background: #f2f2f7;
+}
+
+#home h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  margin: 20px 0 6px;
+  color: #000;
+}
+
+#home .note {
+  background: #fff;
+  padding: 14px 20px;
+  border-bottom: 1px solid #e5e5ea;
+  font-size: 17px;
+  font-weight: 600;
+  color: #000;
+}
+
+#home .note small {
+  font-size: 15px;
+  font-weight: 400;
+  color: #8e8e93;
+}
+
+#home .note:first-of-type {
+  border-radius: 24px 24px 0 0;
+}
+
+#home .note:last-of-type {
+  border-radius: 0 0 24px 24px;
+  border-bottom: none;
+}
+ /* Navigation accueil */
+
+body:has(#home:not([hidden])) header button {
+  background: rgba(255,255,255,0.65);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 50px;
+  min-width: 44px;
+  height: 44px;
+  color: #111;
+  font-weight: 600;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+ /* Compteur et période des notes */
+
+#home .notes-count {
+  display: block;
+  font-size: 15px;
+  color: #8e8e93;
+  margin-bottom: 20px;
+}
+
+#home .notes-period {
+  font-size: 20px;
+  font-weight: 600;
+  color: #000;
+  letter-spacing: -0.4px;
+  margin: 0 0 12px;
+}
+
+#home .note strong {
+  font-weight: 600;
+}
+
+#home .note small {
+  display: inline-block;
+  margin-top: 3px;
+}
+ /* Barre de recherche flottante */
+
+#home {
+  padding-bottom: 90px;
+}
+
+.notes-toolbar {
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 48px);
+  max-width: 632px;
+  z-index: 20;
+}
+
+.notes-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 16px;
+  background: rgba(255,255,255,0.75);
+  border: 1px solid rgba(0,0,0,0.12);
+  border-radius: 30px;
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+  color: #111;
+}
+
+.notes-search input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 17px;
+  color: #111;
+}
+
+.notes-search input::placeholder {
+  color: #8e8e93;
+}
 </style>
 </head>
 <body class="firebase-loading">
@@ -38,15 +160,29 @@ textarea{height:180px}
 </header>
 
 <section id="home">
-<h1>Notes</h1>
-<div class="note" id="open">
-<strong id="label"></strong><br>
-<small>Liste de destinations</small>
-</div>
-<div class="note" id="ordinary">
-Liste de courses<br>
-<small>Pain, café, fruits</small>
-</div>
+  <h1>Notes</h1>
+  <small class="notes-count">2 notes</small>
+
+  <h2 class="notes-period">7 jours précédents</h2>
+
+  <div class="note" id="open">
+    <strong id="label"></strong><br>
+    <small>Liste de destinations</small>
+  </div>
+
+  <div class="note" id="ordinary">
+    <strong>Liste de courses</strong><br>
+    <small>Pain, café, fruits</small>
+  </div>
+ <footer class="notes-toolbar">
+  <div class="notes-search">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="10.5" cy="10.5" r="6.5"/>
+      <path d="M16 16l5 5"/>
+    </svg>
+    <input id="notesSearch" type="search" placeholder="Recherche" aria-label="Rechercher une note">
+  </div>
+</footer>
 </section>
 
 <section id="note" hidden>
@@ -384,7 +520,14 @@ show('home');
 if('serviceWorker' in navigator &&
  location.protocol === 'https:')
  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// Recherche des notes
+document.getElementById('notesSearch').addEventListener('input', function () {
+  const query = this.value.toLowerCase().trim();
 
+  document.querySelectorAll('#home .note').forEach(note => {
+    note.hidden = !note.textContent.toLowerCase().includes(query);
+  });
+});
 </script>
 
 <script type="module">
