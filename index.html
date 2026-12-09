@@ -106,7 +106,7 @@ body:has(#dummy:not([hidden])) header button {
   color: #8e8e93;
 }
 
-#home .note:first-of-type {
+#home #open {
   border-radius: 24px 24px 0 0;
 }
 
@@ -285,7 +285,7 @@ body.search-active {
   overscroll-behavior: none;
 }
 body.search-active #home .note {
-  border-radius: 22px;
+  border-radius: 22px !important;
   margin-bottom: 8px;
 }
 
@@ -345,6 +345,92 @@ header #back svg {
   margin: auto;
   pointer-events: none;
 }
+ /* V1.4.6 - Bouton nouvelle note */
+#newNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.75);
+  border: 1px solid rgba(0,0,0,0.12);
+  color: #111;
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+
+body.search-active #newNote {
+  display: none;
+}
+ /* V1.4.6 - Navigation et partage */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+body:has(#note:not([hidden])) .header-actions,
+body:has(#dummy:not([hidden])) .header-actions {
+  background: #f8f8f8;
+  border: 1px solid #dedede;
+  border-radius: 30px;
+  padding: 0 4px;
+}
+
+#shareNote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #111;
+}
+#shareNote[hidden] {
+  display: none;
+}
+#shareNote svg {
+  pointer-events: none;
+}
+ /* V1.4.6 - Editeur de notes */
+
+body:has(#editor:not([hidden])) {
+  background: #ffffff;
+  color: #000000;
+}
+
+#customTitle {
+  border: none;
+  background: transparent;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  padding: 0;
+  margin: 16px 0;
+  outline: none;
+}
+
+#customContent {
+  border: none;
+  background: transparent;
+  font-size: 17px;
+  line-height: 1.5;
+  padding: 0;
+  margin: 0;
+  min-height: 55vh;
+  resize: none;
+  outline: none;
+}
+
+#editor input::placeholder,
+#editor textarea::placeholder {
+  color: #8e8e93;
+}
 </style>
 </head>
 <body class="firebase-loading">
@@ -355,7 +441,15 @@ header #back svg {
     <path d="M15 4L7 12L15 20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
 </button>
-<button id="menu">•••</button>
+<div class="header-actions">
+  <button id="shareNote" aria-label="Partager" hidden>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 15V2M7 7L12 2L17 7"/>
+      <path d="M7 10H5V22H19V10H17"/>
+    </svg>
+  </button>
+  <button id="menu">•••</button>
+</div>
 </header>
 
 <section id="home">
@@ -391,6 +485,12 @@ header #back svg {
     <button id="clearSearch" type="button" aria-label="Effacer la recherche" hidden>×</button>
   </div>
   <button id="closeSearch" type="button" aria-label="Fermer la recherche" hidden>×</button>
+ <button id="newNote" type="button" aria-label="Nouvelle note">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7"/>
+    <path d="M10 14l1-4L19 2l3 3-8 8-4 1z"/>
+  </svg>
+</button>
 </footer>
 
 </section>
@@ -404,7 +504,15 @@ header #back svg {
 <h1>Liste de courses</h1>
 Pain<br>Café<br>Fruits
 </section>
+<section id="editor" hidden>
+  <input id="customTitle" type="text"
+    placeholder="Titre"
+    aria-label="Titre de la note">
 
+  <textarea id="customContent"
+    placeholder="Commencez à écrire…"
+    aria-label="Contenu de la note"></textarea>
+</section>
 <section id="settings" hidden>
 <h1>Réglages magicien</h1>
 <label>Titre<input id="title"></label>
@@ -434,7 +542,92 @@ let cfg = {
 try {
  cfg = JSON.parse(localStorage.getItem('mf')) || cfg;
 } catch {}
+// V1.4.6 - Stockage des notes personnelles
 
+let customNotes = [];
+
+try {
+  const savedNotes = JSON.parse(
+    localStorage.getItem('mf-custom-notes') || '[]'
+  );
+
+  if (Array.isArray(savedNotes)) {
+    customNotes = savedNotes;
+  }
+} catch {}
+
+let editingNoteId = null;
+ function saveCustomNote() {
+  const title = $('customTitle').value.trim();
+  const content = $('customContent').value.trim();
+
+  if (!title && !content) return true;
+
+  const id = editingNoteId || Date.now().toString();
+
+  const note = {
+    id: id,
+    title: title || 'Nouvelle note',
+    content: content,
+    updatedAt: Date.now()
+  };
+
+  const updatedNotes = [
+    note,
+    ...customNotes.filter(n => n.id !== id)
+  ];
+
+  try {
+    localStorage.setItem(
+      'mf-custom-notes',
+      JSON.stringify(updatedNotes)
+    );
+
+    customNotes = updatedNotes;
+    editingNoteId = id;
+    return true;
+
+  } catch (e) {
+    alert('Impossible de sauvegarder la note.');
+    return false;
+  }
+}
+ function renderCustomNotes() {
+  document.querySelectorAll('.custom-note')
+    .forEach(note => note.remove());
+
+  const anchor = $('open');
+
+  customNotes.forEach(note => {
+    const card = document.createElement('div');
+    card.className = 'note custom-note';
+
+    const title = document.createElement('strong');
+    title.textContent = note.title;
+
+    const preview = document.createElement('small');
+    preview.textContent =
+      note.content.slice(0, 60) || 'Aucun texte';
+
+    card.append(
+      title,
+      document.createElement('br'),
+      preview
+    );
+
+    card.onclick = () => {
+      editingNoteId = note.id;
+      $('customTitle').value = note.title;
+      $('customContent').value = note.content;
+      show('editor');
+    };
+
+    anchor.before(card);
+  });
+
+  document.querySelector('.notes-count').textContent =
+    (customNotes.length + 2) + ' notes';
+}
 let chosen = null;
 let rec = null;
 let timer = null;
@@ -445,10 +638,11 @@ function show(id) {
     document.getElementById('closeSearch').click();
   }
 
-  for(const x of ['home','note','dummy','settings'])
+for(const x of ['home','note','dummy','editor','settings'])
     $(x).hidden = x !== id;
 
-  $('menu').hidden = id === 'dummy';
+$('menu').hidden = false;
+$('shareNote').hidden = id !== 'note' && id !== 'dummy';
   window.scrollTo(0,0);
 }
 
@@ -716,10 +910,42 @@ $('reset').onclick = () => {
 };
 
 $('menu').onclick = settings;
+$('newNote').onclick = () => {
+  editingNoteId = null;
+  $('customTitle').value = '';
+  $('customContent').value = '';
+  show('editor');
+  $('customTitle').focus();
+};
+$('shareNote').onclick = async () => {
+  const section = $('note').hidden ? $('dummy') : $('note');
+  const title = section.querySelector('h1').textContent;
 
+  const text = section.id === 'note'
+    ? Array.from($('list').children)
+        .map((li, i) => (i + 1) + '. ' + li.textContent)
+        .join('\n')
+    : 'Pain\nCafé\nFruits';
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text });
+    } catch (e) {
+      if (e.name !== 'AbortError')
+        console.error(e);
+    }
+  }
+};
 $('back').onclick = () => {
- if(rec) finish(rec,'Écoute arrêtée.');
- show('home');
+  if (!$('editor').hidden) {
+    if (!saveCustomNote()) return;
+    renderCustomNotes();
+    $('customTitle').blur();
+    $('customContent').blur();
+  }
+
+  if(rec) finish(rec,'Écoute arrêtée.');
+  show('home');
 };
 
 $('open').onclick = () => {
@@ -843,6 +1069,7 @@ if (window.visualViewport) {
 
   updateKeyboardOffset();
 }
+ renderCustomNotes();
 </script>
 
 <script type="module">
