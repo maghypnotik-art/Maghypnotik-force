@@ -64,7 +64,7 @@ body:has(#dummy:not([hidden])) {
  /* Navigation des notes ouvertes */
 body:has(#note:not([hidden])) header button,
 body:has(#dummy:not([hidden])) header button {
-  color: #d4a72c;
+  color: #111111;
   font-size: 17px;
   font-weight: 500;
 }
@@ -79,7 +79,7 @@ body:has(#dummy:not([hidden])) header {
  /* Espacement de la navigation */
 body:has(#note:not([hidden])) header button,
 body:has(#dummy:not([hidden])) header button {
-  padding: 10px 0;
+  padding: 0;
    min-height: 44px;
   min-width: 44px;
 }
@@ -396,7 +396,6 @@ header #back svg {
 </section>
 
 <section id="note" hidden>
-<small>Notes</small>
 <h1 id="heading"></h1>
 <ol id="list"></ol>
 </section>
