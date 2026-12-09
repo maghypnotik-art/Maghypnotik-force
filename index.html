@@ -106,12 +106,18 @@ body:has(#dummy:not([hidden])) header button {
   color: #8e8e93;
 }
 
-#home #open {
-  border-radius: 24px 24px 0 0;
+#home .note {
+  border-radius: 0;
 }
 
-#home .note:last-of-type {
-  border-radius: 0 0 24px 24px;
+#home .note:nth-child(1 of .note:not([hidden])) {
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+}
+
+#home .note:nth-last-child(1 of .note:not([hidden])) {
+  border-bottom-left-radius: 24px;
+  border-bottom-right-radius: 24px;
   border-bottom: none;
 }
  /* Navigation accueil */
@@ -431,6 +437,25 @@ body:has(#editor:not([hidden])) {
 #editor textarea::placeholder {
   color: #8e8e93;
 }
+ /* Bouton de validation de note */
+header #doneNote:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #e5b500;
+  color: #fff;
+  box-shadow: none;
+}
+
+header #doneNote[hidden] {
+  display: none !important;
+}
 </style>
 </head>
 <body class="firebase-loading">
@@ -442,6 +467,15 @@ body:has(#editor:not([hidden])) {
   </svg>
 </button>
 <div class="header-actions">
+ <button id="doneNote" type="button" aria-label="Valider la note" hidden>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M5 12L10 17L19 7"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"/>
+  </svg>
+</button>
   <button id="shareNote" aria-label="Partager" hidden>
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 15V2M7 7L12 2L17 7"/>
@@ -456,7 +490,7 @@ body:has(#editor:not([hidden])) {
   <h1>Notes</h1>
   <small class="notes-count">2 notes</small>
 
-  <h2 class="notes-period">7 jours précédents</h2>
+
 <div id="searchResultsHeader" hidden>
   <strong>Meilleurs résultats</strong>
   <span id="searchResultsCount"></span>
@@ -465,6 +499,14 @@ body:has(#editor:not([hidden])) {
 <div id="noSearchResults" hidden>
   Aucun résultat
 </div>
+ <div id="todayGroup" hidden>
+  <h2 class="notes-period">Aujourd'hui</h2>
+  <div id="todayNotes"></div>
+</div>
+
+<div id="weekGroup">
+  <h2 class="notes-period">7 jours précédents</h2>
+  <div id="weekNotes">
   <div class="note" id="open">
     <strong id="label"></strong><br>
     <small>Liste de destinations</small>
@@ -474,7 +516,18 @@ body:has(#editor:not([hidden])) {
     <strong>Liste de courses</strong><br>
     <small>Pain, café, fruits</small>
   </div>
- 
+   </div>
+</div>
+
+<div id="monthGroup" hidden>
+  <h2 class="notes-period">30 jours précédents</h2>
+  <div id="monthNotes"></div>
+</div>
+
+<div id="olderGroup" hidden>
+  <h2 class="notes-period">Plus anciennes</h2>
+  <div id="olderNotes"></div>
+</div>
 <footer class="notes-toolbar">
   <div class="notes-search">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -596,9 +649,20 @@ let editingNoteId = null;
   document.querySelectorAll('.custom-note')
     .forEach(note => note.remove());
 
-  const anchor = $('open');
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
-  customNotes.forEach(note => {
+  const week = new Date(today);
+  week.setDate(week.getDate() - 7);
+
+  const month = new Date(today);
+  month.setDate(month.getDate() - 30);
+
+  const sortedNotes = [...customNotes].sort(
+    (a, b) => b.updatedAt - a.updatedAt
+  );
+
+  sortedNotes.forEach(note => {
     const card = document.createElement('div');
     card.className = 'note custom-note';
 
@@ -622,8 +686,27 @@ let editingNoteId = null;
       show('editor');
     };
 
-    anchor.before(card);
+    const date = new Date(note.updatedAt);
+
+    if (date >= today) {
+      $('todayNotes').append(card);
+    } else if (date >= week) {
+      $('open').before(card);
+    } else if (date >= month) {
+      $('monthNotes').append(card);
+    } else {
+      $('olderNotes').append(card);
+    }
   });
+
+  $('todayGroup').hidden =
+    !$('todayNotes').children.length;
+
+  $('monthGroup').hidden =
+    !$('monthNotes').children.length;
+
+  $('olderGroup').hidden =
+    !$('olderNotes').children.length;
 
   document.querySelector('.notes-count').textContent =
     (customNotes.length + 2) + ' notes';
@@ -643,6 +726,7 @@ for(const x of ['home','note','dummy','editor','settings'])
 
 $('menu').hidden = false;
 $('shareNote').hidden = id !== 'note' && id !== 'dummy';
+ $('doneNote').hidden = id !== 'editor';
   window.scrollTo(0,0);
 }
 
@@ -947,7 +1031,14 @@ $('back').onclick = () => {
   if(rec) finish(rec,'Écoute arrêtée.');
   show('home');
 };
+$('doneNote').onclick = () => {
+  if (!saveCustomNote()) return;
 
+  renderCustomNotes();
+
+  $('customTitle').blur();
+  $('customContent').blur();
+};
 $('open').onclick = () => {
  draw();
  show('note');
