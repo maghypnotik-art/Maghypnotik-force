@@ -726,7 +726,7 @@ for(const x of ['home','note','dummy','editor','settings'])
 
 $('menu').hidden = false;
 $('shareNote').hidden = id !== 'note' && id !== 'dummy';
- $('doneNote').hidden = id !== 'editor';
+$('doneNote').hidden = true;
   window.scrollTo(0,0);
 }
 
@@ -1038,7 +1038,16 @@ $('doneNote').onclick = () => {
 
   $('customTitle').blur();
   $('customContent').blur();
+  $('doneNote').hidden = true;
 };
+
+$('customTitle').addEventListener('focus', () => {
+  $('doneNote').hidden = false;
+});
+
+$('customContent').addEventListener('focus', () => {
+  $('doneNote').hidden = false;
+});
 $('open').onclick = () => {
  draw();
  show('note');
