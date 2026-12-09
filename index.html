@@ -764,7 +764,6 @@ function updateNotesSearch() {
 notesSearch.addEventListener('focus', () => {
   document.body.classList.add('search-active');
   closeSearch.hidden = false;
-  window.scrollTo(0, 0);
 });
 
 notesSearch.addEventListener('input', () => {
