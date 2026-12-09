@@ -275,7 +275,13 @@ body.search-active #home {
 body.search-active .notes-toolbar {
   bottom: calc(8px + var(--keyboard-offset, 0px));
 }
-
+/* Stabilisation pendant la recherche */
+body.search-active {
+  position: fixed;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 body.search-active #home .note {
   border-radius: 22px;
   margin-bottom: 8px;
