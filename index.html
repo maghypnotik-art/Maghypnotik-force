@@ -498,7 +498,93 @@ header #doneNote[hidden] {
   background: #f2f2f7;
 }
 
+/* Aperçu de note par appui long */
+#notePreviewOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(0,0,0,0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 20px;
+  box-sizing: border-box;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: notePreviewAppear 0.18s ease-out;
+}
 
+#notePreviewOverlay[hidden] {
+  display: none !important;
+}
+
+#notePreviewCard {
+  width: 100%;
+  max-width: 500px;
+  height: 50vh;
+  background: #fff;
+  border-radius: 30px;
+  padding: 22px 18px;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.15);
+  color: #3c3c43;
+}
+
+#notePreviewTitle {
+  font-size: 25px;
+  font-weight: 700;
+  margin: 0 0 24px;
+  overflow-wrap: anywhere;
+}
+
+#notePreviewContent {
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#notePreviewMenu {
+  width: 230px;
+  max-width: 100%;
+  background: rgba(255,255,255,0.85);
+  border: 1px solid rgba(255,255,255,0.9);
+  border-radius: 28px;
+  padding: 12px;
+  box-sizing: border-box;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+}
+
+#notePreviewMenu #previewDelete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  margin: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #ff3b30;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+@keyframes notePreviewAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
 </style>
 </head>
 <body class="firebase-loading">
@@ -547,7 +633,30 @@ header #doneNote[hidden] {
   </button>
 </div>
 
+<div id="notePreviewOverlay" hidden>
+  <div id="notePreviewCard">
+    <h2 id="notePreviewTitle"></h2>
+    <div id="notePreviewContent"></div>
+  </div>
 
+  <div id="notePreviewMenu">
+    <button id="previewDelete" type="button">
+      <svg width="24" height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M3 6h18"/>
+        <path d="M8 6V3h8v3"/>
+        <path d="M5 6l1 15h12l1-15"/>
+        <path d="M10 10v7M14 10v7"/>
+      </svg>
+      <span>Supprimer</span>
+    </button>
+  </div>
+</div>
 <section id="home">
   <h1>Notes</h1>
   <small class="notes-count">2 notes</small>
@@ -709,7 +818,10 @@ let editingNoteId = null;
 }
  
 function deleteCustomNote() {
-  if ($('editor').hidden) return;
+if ($('editor').hidden && $('notePreviewOverlay').hidden) return;
+
+if (editingNoteId !== null &&
+    !customNotes.some(n => n.id === editingNoteId)) return;
 
   if (!confirm('Supprimer définitivement cette note ?')) return;
 
@@ -735,7 +847,7 @@ function deleteCustomNote() {
 
   $('customTitle').blur();
   $('customContent').blur();
-
+$('notePreviewOverlay').hidden = true;
   renderCustomNotes();
   show('home');
 }
@@ -786,15 +898,15 @@ card.addEventListener('pointerdown', (e) => {
   startY = e.clientY;
 
   pressTimer = setTimeout(() => {
-    longPress = true;
+  longPress = true;
 
-    editingNoteId = note.id;
-    $('customTitle').value = note.title;
-    $('customContent').value = note.content;
+  editingNoteId = note.id;
 
-    show('editor');
-    $('menu').click();
-  }, 500);
+  $('notePreviewTitle').textContent = note.title;
+  $('notePreviewContent').textContent = note.content;
+
+  $('notePreviewOverlay').hidden = false;
+}, 500);
 });
 
 card.addEventListener('pointermove', (e) => {
@@ -1168,7 +1280,16 @@ $('deleteNote').onclick = () => {
   $('noteMenu').hidden = true;
   deleteCustomNote();
 };
+$('previewDelete').onclick = () => {
+  deleteCustomNote();
+};
 
+$('notePreviewOverlay').onclick = (e) => {
+  if (e.target === $('notePreviewOverlay')) {
+    $('notePreviewOverlay').hidden = true;
+    editingNoteId = null;
+  }
+};
 document.addEventListener('click', (e) => {
   if (
     !$('noteMenu').contains(e.target) &&
