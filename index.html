@@ -1075,7 +1075,8 @@ if (note.pinned) {
       $('olderNotes').append(card);
     }
   });
-
+$('pinnedGroup').hidden =
+  !$('pinnedNotes').children.length;
   $('todayGroup').hidden =
     !$('todayNotes').children.length;
 
