@@ -166,7 +166,36 @@ body:has(#home:not([hidden])) header button {
   letter-spacing: -0.4px;
 margin: 28px 0 12px;
 }
+body:not(.search-active) #home #pinnedHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 
+#togglePinned {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: #8e8e93;
+  padding: 4px 20px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+#togglePinned svg {
+  transition: transform 0.2s ease;
+}
+
+#togglePinned[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+body:not(.search-active) #pinnedGroup.collapsed #pinnedNotes {
+  display: none;
+}
 #home .note strong {
   font-weight: 600;
 }
@@ -801,7 +830,14 @@ user-select: none;
   Aucun résultat
 </div>
  <div id="pinnedGroup" hidden>
-  <h2 class="notes-period">Épinglées</h2>
+  <h2 class="notes-period" id="pinnedHeader">
+  <span>Épinglées</span>
+  <button id="togglePinned" type="button" aria-expanded="true" aria-label="Replier les notes épinglées">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 9l6 6 6-6"/>
+    </svg>
+  </button>
+</h2>
   <div id="pinnedNotes"></div>
 </div>
  <div id="todayGroup" hidden>
@@ -1414,7 +1450,21 @@ $('menu').onclick = () => {
     settings();
   }
 };
+$('togglePinned').onclick = () => {
+  const collapsed = $('pinnedGroup').classList.toggle('collapsed');
 
+  $('togglePinned').setAttribute(
+    'aria-expanded',
+    String(!collapsed)
+  );
+
+  $('togglePinned').setAttribute(
+    'aria-label',
+    collapsed
+      ? 'Déplier les notes épinglées'
+      : 'Replier les notes épinglées'
+  );
+};
 $('deleteNote').onclick = () => {
   $('noteMenu').hidden = true;
   deleteCustomNote();
