@@ -1048,9 +1048,33 @@ $('notePreviewOverlay').hidden = true;
     const title = document.createElement('strong');
     title.textContent = note.title;
 
-    const preview = document.createElement('small');
-    preview.textContent =
-      note.content.slice(0, 60) || 'Aucun texte';
+const noteDate = new Date(note.updatedAt);
+
+const yesterday = new Date(today);
+yesterday.setDate(yesterday.getDate() - 1);
+
+let dateLabel;
+
+if (noteDate >= today) {
+  dateLabel = noteDate.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+} else if (noteDate >= yesterday) {
+  dateLabel = 'hier';
+} else if (noteDate >= week) {
+  dateLabel = noteDate.toLocaleDateString('fr-FR', {
+    weekday: 'long'
+  });
+} else {
+  dateLabel = noteDate.toLocaleDateString('fr-FR');
+}
+
+const preview = document.createElement('small');
+
+preview.textContent =
+dateLabel + '\u00A0\u00A0' +
+  (note.content.slice(0, 60) || 'Aucun texte');
 
     card.append(
       title,
