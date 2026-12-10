@@ -507,12 +507,11 @@ header #doneNote[hidden] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 20px;
   padding: 20px;
+  padding-top: 5vh;
   box-sizing: border-box;
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
   animation: notePreviewAppear 0.18s ease-out;
 }
 
@@ -531,6 +530,9 @@ header #doneNote[hidden] {
   overflow: hidden;
   box-shadow: 0 12px 40px rgba(0,0,0,0.15);
   color: #3c3c43;
+ -webkit-user-select: none;
+user-select: none;
+-webkit-touch-callout: none;
 }
 
 #notePreviewTitle {
@@ -548,12 +550,12 @@ header #doneNote[hidden] {
 }
 
 #notePreviewMenu {
-  width: 230px;
+width: 250px;
   max-width: 100%;
   background: rgba(255,255,255,0.85);
   border: 1px solid rgba(255,255,255,0.9);
   border-radius: 28px;
-  padding: 12px;
+padding: 6px;
   box-sizing: border-box;
   box-shadow: 0 8px 30px rgba(0,0,0,0.15);
 }
@@ -563,9 +565,9 @@ header #doneNote[hidden] {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 5px;
   width: 100%;
-  padding: 12px;
+  padding: 8px;
   margin: 0;
   background: transparent;
   border: none;
