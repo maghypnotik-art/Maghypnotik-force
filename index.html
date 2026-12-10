@@ -34,51 +34,44 @@ body:has(#home:not([hidden])) {
   background: #f2f2f7;
 }
 /* Fond des notes ouvertes */
-body:has(#note:not([hidden])),
-body:has(#dummy:not([hidden])) {
+body:has(#note:not([hidden])) {
   background: #ffffff;
  color: #000000;
 }
  /* Typographie des notes ouvertes */
-#note h1,
-#dummy h1 {
+#note h1 {
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.5px;
   margin: 16px 0;
 }
 
-#note li,
-#dummy li {
+#note li {
   font-size: 17px;
   line-height: 1.4;
   padding: 3px 0;
 }
  /* Alignement des listes */
-#note ol,
-#dummy ol {
+#note ol {
   padding-left: 28px;
   margin-top: 8px;
   margin-bottom: 16px;
 }
  /* Navigation des notes ouvertes */
-body:has(#note:not([hidden])) header button,
-body:has(#dummy:not([hidden])) header button {
+body:has(#note:not([hidden])) header button {
   color: #111111;
   font-size: 17px;
   font-weight: 500;
 }
  /* Barre de navigation fixe */
-body:has(#note:not([hidden])) header,
-body:has(#dummy:not([hidden])) header {
+body:has(#note:not([hidden])) header {
   position: sticky;
   top: 0;
   z-index: 20;
   background: #ffffff;
 }
  /* Espacement de la navigation */
-body:has(#note:not([hidden])) header button,
-body:has(#dummy:not([hidden])) header button {
+body:has(#note:not([hidden])) header button {
   padding: 0;
    min-height: 44px;
   min-width: 44px;
@@ -425,8 +418,7 @@ body.search-active #newNote {
   gap: 0;
 }
 
-body:has(#note:not([hidden])) .header-actions,
-body:has(#dummy:not([hidden])) .header-actions {
+body:has(#note:not([hidden])) .header-actions {
   background: #f8f8f8;
   border: 1px solid #dedede;
   border-radius: 30px;
@@ -856,10 +848,6 @@ user-select: none;
     <small>Liste de destinations</small>
   </div>
 
-  <div class="note" id="ordinary">
-    <strong>Liste de courses</strong><br>
-    <small>Pain, café, fruits</small>
-  </div>
    </div>
 </div>
 
@@ -897,10 +885,6 @@ user-select: none;
 <ol id="list"></ol>
 </section>
 
-<section id="dummy" hidden>
-<h1>Liste de courses</h1>
-Pain<br>Café<br>Fruits
-</section>
 <section id="editor" hidden>
   <input id="customTitle" type="text"
     placeholder="Titre"
@@ -952,6 +936,31 @@ try {
     customNotes = savedNotes;
   }
 } catch {}
+
+ // Migration de la liste de courses
+try {
+  if (!localStorage.getItem('mf-shopping-migrated')) {
+    if (!customNotes.some(note => note.id === 'mf-shopping-note')) {
+      const shoppingNote = {
+        id: 'mf-shopping-note',
+        title: 'Liste de courses',
+        content: 'Pain\nCafé\nFruits',
+        updatedAt: Date.now(),
+        pinned: false
+      };
+
+      const updatedNotes = [...customNotes, shoppingNote];
+
+      localStorage.setItem('mf-custom-notes', JSON.stringify(updatedNotes));
+      customNotes = updatedNotes;
+    }
+
+    localStorage.setItem('mf-shopping-migrated', 'true');
+  }
+} catch (e) {
+  console.error('Erreur de migration', e);
+}
+
 
 let editingNoteId = null;
  function saveCustomNote() {
@@ -1165,8 +1174,8 @@ $('yesterdayGroup').hidden =
   $('olderGroup').hidden =
     !$('olderNotes').children.length;
 
-  document.querySelector('.notes-count').textContent =
-    (customNotes.length + 2) + ' notes';
+document.querySelector('.notes-count').textContent =
+  (customNotes.length + 1) + ' notes';
 }
 let chosen = null;
 let rec = null;
@@ -1181,11 +1190,11 @@ function show(id) {
     document.getElementById('closeSearch').click();
   }
 
-for(const x of ['home','note','dummy','editor','settings'])
+for(const x of ['home','note','editor','settings'])
     $(x).hidden = x !== id;
 
 $('menu').hidden = false;
-$('shareNote').hidden = id !== 'note' && id !== 'dummy';
+$('shareNote').hidden = id !== 'note';
 $('doneNote').hidden = true;
   window.scrollTo(0,0);
 }
@@ -1585,14 +1594,12 @@ $('newNote').onclick = () => {
   $('customTitle').focus();
 };
 $('shareNote').onclick = async () => {
-  const section = $('note').hidden ? $('dummy') : $('note');
+  const section = $('note');
   const title = section.querySelector('h1').textContent;
 
-  const text = section.id === 'note'
-    ? Array.from($('list').children)
-        .map((li, i) => (i + 1) + '. ' + li.textContent)
-        .join('\n')
-    : 'Pain\nCafé\nFruits';
+  const text = Array.from($('list').children)
+    .map((li, i) => (i + 1) + '. ' + li.textContent)
+    .join('\n');
 
   if (navigator.share) {
     try {
@@ -1635,8 +1642,6 @@ $('open').onclick = () => {
  draw();
  show('note');
 };
-
-$('ordinary').onclick = () => show('dummy');
 
 draw();
 show('home');
