@@ -550,31 +550,74 @@ user-select: none;
 }
 
 #notePreviewMenu {
-width: 250px;
+  width: 250px;
   max-width: 100%;
-  background: rgba(255,255,255,0.85);
+  background: rgba(245,245,247,0.88);
   border: 1px solid rgba(255,255,255,0.9);
   border-radius: 28px;
-padding: 6px;
+  padding: 10px 12px;
   box-sizing: border-box;
   box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
-#notePreviewMenu #previewDelete {
+#notePreviewMenu button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  margin: 0;
+  color: #111;
+  font-family: inherit;
+  font-weight: 400;
+  box-sizing: border-box;
+}
+
+#notePreviewMenu button:disabled {
+  opacity: 1;
+  color: #111;
+}
+
+#notePreviewMenu .previewQuickActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(0,0,0,0.12);
+}
+
+#notePreviewMenu .previewQuickActions button {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  flex: 1;
+  min-width: 0;
   gap: 5px;
-  width: 100%;
-  padding: 8px;
-  margin: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
+  padding: 6px 0;
+  font-size: 12px;
+}
+
+#notePreviewMenu #previewDelete {
   color: #ff3b30;
-  font-size: 15px;
-  font-weight: 500;
+}
+
+#notePreviewMenu #previewPin,
+#notePreviewMenu #previewLock,
+#notePreviewMenu #previewDuplicate {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 16px;
+  text-align: left;
+}
+
+#notePreviewMenu svg {
+  flex-shrink: 0;
 }
 
 @keyframes notePreviewAppear {
@@ -641,14 +684,34 @@ padding: 6px;
     <div id="notePreviewContent"></div>
   </div>
 
-  <div id="notePreviewMenu">
+<div id="notePreviewMenu">
+
+  <div class="previewQuickActions">
+
+    <button id="previewShare" type="button" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M12 16V3M7 8l5-5 5 5"/>
+        <path d="M7 11H5v10h14V11h-2"/>
+      </svg>
+      <span>Partager</span>
+    </button>
+
+    <button id="previewMove" type="button" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linejoin="round">
+        <path d="M3 5h7l3 3h8v12H3z"/>
+      </svg>
+      <span>Déplacer</span>
+    </button>
+
     <button id="previewDelete" type="button">
-      <svg width="24" height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
+      <svg width="24" height="24" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round"
         stroke-linejoin="round">
         <path d="M3 6h18"/>
         <path d="M8 6V3h8v3"/>
@@ -657,7 +720,47 @@ padding: 6px;
       </svg>
       <span>Supprimer</span>
     </button>
+
   </div>
+
+  <div class="previewMenuDivider"></div>
+
+  <div class="previewSecondaryActions">
+
+    <button id="previewPin" type="button" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round"
+        stroke-linejoin="round">
+        <path d="M8 3h8l-2 7 4 5H6l4-5z"/>
+        <path d="M12 15v7"/>
+      </svg>
+      <span>Épingler la note</span>
+    </button>
+
+    <button id="previewLock" type="button" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linejoin="round">
+        <rect x="6" y="10" width="12" height="11" rx="2"/>
+        <path d="M9 10V6a3 3 0 0 1 6 0v4"/>
+      </svg>
+      <span>Verrouiller la note</span>
+    </button>
+
+    <button id="previewDuplicate" type="button" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linejoin="round">
+        <rect x="8" y="3" width="12" height="15" rx="2"/>
+        <rect x="3" y="7" width="12" height="15" rx="2"/>
+      </svg>
+      <span>Dupliquer la note</span>
+    </button>
+
+  </div>
+
+</div>
 </div>
 <section id="home">
   <h1>Notes</h1>
