@@ -98,6 +98,9 @@ body:has(#dummy:not([hidden])) header button {
   font-size: 17px;
   font-weight: 600;
   color: #000;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #home .note small {
@@ -772,12 +775,56 @@ function deleteCustomNote() {
       preview
     );
 
-    card.onclick = () => {
-      editingNoteId = note.id;
-      $('customTitle').value = note.title;
-      $('customContent').value = note.content;
-      show('editor');
-    };
+    let pressTimer = null;
+let longPress = false;
+let startX = 0;
+let startY = 0;
+
+card.addEventListener('pointerdown', (e) => {
+  longPress = false;
+  startX = e.clientX;
+  startY = e.clientY;
+
+  pressTimer = setTimeout(() => {
+    longPress = true;
+
+    editingNoteId = note.id;
+    $('customTitle').value = note.title;
+    $('customContent').value = note.content;
+
+    show('editor');
+    $('menu').click();
+  }, 500);
+});
+
+card.addEventListener('pointermove', (e) => {
+  if (
+    Math.abs(e.clientX - startX) > 10 ||
+    Math.abs(e.clientY - startY) > 10
+  ) {
+    clearTimeout(pressTimer);
+  }
+});
+
+['pointerup', 'pointercancel', 'pointerleave']
+  .forEach(event => {
+    card.addEventListener(event, () => {
+      clearTimeout(pressTimer);
+    });
+  });
+
+card.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+});
+
+card.onclick = () => {
+  if (longPress) return;
+
+  editingNoteId = note.id;
+  $('customTitle').value = note.title;
+  $('customContent').value = note.content;
+  show('editor');
+};
 
     const date = new Date(note.updatedAt);
 
