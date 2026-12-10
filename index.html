@@ -93,8 +93,8 @@ body:has(#dummy:not([hidden])) header button {
 
 #home .note {
   background: #fff;
-  padding: 14px 20px;
-  border-bottom: 1px solid #e5e5ea;
+padding: 8px 28px;
+position: relative;
   font-size: 17px;
   font-weight: 600;
   color: #000;
@@ -102,7 +102,19 @@ body:has(#dummy:not([hidden])) header button {
   user-select: none;
   -webkit-touch-callout: none;
 }
+#home .note::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 28px;
+  right: 20px;
+  height: 1px;
+  background: #e5e5ea;
+}
 
+#home .note:nth-last-child(1 of .note:not([hidden]))::after {
+  display: none;
+}
 #home .note small {
   font-size: 15px;
   font-weight: 400;
@@ -151,7 +163,7 @@ body:has(#home:not([hidden])) header button {
   font-weight: 600;
   color: #000;
   letter-spacing: -0.4px;
-  margin: 0 0 12px;
+margin: 28px 0 12px;
 }
 
 #home .note strong {
