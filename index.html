@@ -739,7 +739,7 @@ user-select: none;
 
   <div class="previewSecondaryActions">
 
-    <button id="previewPin" type="button" disabled>
+<button id="previewPin" type="button">
       <svg width="24" height="24" viewBox="0 0 24 24"
         fill="none" stroke="currentColor"
         stroke-width="1.8" stroke-linecap="round"
@@ -786,6 +786,10 @@ user-select: none;
 
 <div id="noSearchResults" hidden>
   Aucun résultat
+</div>
+ <div id="pinnedGroup" hidden>
+  <h2 class="notes-period">Épinglées</h2>
+  <div id="pinnedNotes"></div>
 </div>
  <div id="todayGroup" hidden>
   <h2 class="notes-period">Aujourd'hui</h2>
@@ -907,11 +911,12 @@ let editingNoteId = null;
   const id = editingNoteId || Date.now().toString();
 
   const note = {
-    id: id,
-    title: title || 'Nouvelle note',
-    content: content,
-    updatedAt: Date.now()
-  };
+  id: id,
+  title: title || 'Nouvelle note',
+  content: content,
+  pinned: customNotes.find(n => n.id === id)?.pinned || false,
+  updatedAt: Date.now()
+};
 
   const updatedNotes = [
     note,
@@ -1021,7 +1026,8 @@ card.addEventListener('pointerdown', (e) => {
 
   $('notePreviewTitle').textContent = note.title;
   $('notePreviewContent').textContent = note.content;
-
+$('previewPin').querySelector('span').textContent =
+  note.pinned ? 'Désépingler la note' : 'Épingler la note';
   $('notePreviewOverlay').hidden = false;
 }, 500);
 });
@@ -1057,8 +1063,10 @@ card.onclick = () => {
 
     const date = new Date(note.updatedAt);
 
-    if (date >= today) {
-      $('todayNotes').append(card);
+if (note.pinned) {
+  $('pinnedNotes').append(card);
+} else if (date >= today) {
+  $('todayNotes').append(card);
     } else if (date >= week) {
       $('open').before(card);
     } else if (date >= month) {
@@ -1400,6 +1408,34 @@ $('deleteNote').onclick = () => {
 $('previewDelete').onclick = () => {
   deleteCustomNote();
 };
+ $('previewPin').onclick = () => {
+  const original = customNotes.find(
+    note => note.id === editingNoteId
+  );
+
+  if (!original) return;
+
+  const updatedNotes = customNotes.map(note =>
+    note.id === editingNoteId
+      ? { ...note, pinned: !note.pinned }
+      : note
+  );
+
+  try {
+    localStorage.setItem(
+      'mf-custom-notes',
+      JSON.stringify(updatedNotes)
+    );
+
+    customNotes = updatedNotes;
+    $('notePreviewOverlay').hidden = true;
+    editingNoteId = null;
+    renderCustomNotes();
+
+  } catch (e) {
+    alert("Impossible de modifier l'épinglage.");
+  }
+};
 $('previewDuplicate').onclick = () => {
   const original = customNotes.find(
     note => note.id === editingNoteId
@@ -1551,7 +1587,8 @@ function updateNotesSearch() {
     }
   }
 });
-
+$('pinnedGroup').hidden =
+  !$('pinnedNotes').querySelector('.note:not([hidden])');
   clearSearch.hidden = notesSearch.value.length === 0;
 
   const resultsHeader = document.getElementById('searchResultsHeader');
