@@ -456,6 +456,46 @@ header #doneNote:not([hidden]) {
 header #doneNote[hidden] {
   display: none !important;
 }
+ 
+/* Menu des notes personnalisées */
+#noteMenu {
+  position: fixed;
+  z-index: 1000;
+  width: 220px;
+  max-width: calc(100vw - 32px);
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+  overflow: hidden;
+}
+
+#noteMenu[hidden] {
+  display: none !important;
+}
+
+#noteMenu #deleteNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 50px;
+  padding: 14px 18px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #ff3b30;
+  font-size: 17px;
+  font-weight: 400;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+
+#noteMenu #deleteNote:active {
+  background: #f2f2f7;
+}
+
+
 </style>
 </head>
 <body class="firebase-loading">
@@ -485,6 +525,25 @@ header #doneNote[hidden] {
   <button id="menu">•••</button>
 </div>
 </header>
+
+<div id="noteMenu" hidden>
+  <button id="deleteNote" type="button">
+    <span>Supprimer</span>
+    <svg width="22" height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round">
+      <path d="M3 6h18"/>
+      <path d="M8 6V3h8v3"/>
+      <path d="M5 6l1 15h12l1-15"/>
+      <path d="M10 10v7M14 10v7"/>
+    </svg>
+  </button>
+</div>
+
 
 <section id="home">
   <h1>Notes</h1>
@@ -645,6 +704,40 @@ let editingNoteId = null;
     return false;
   }
 }
+ 
+function deleteCustomNote() {
+  if ($('editor').hidden) return;
+
+  if (!confirm('Supprimer définitivement cette note ?')) return;
+
+  const updatedNotes = customNotes.filter(
+    n => n.id !== editingNoteId
+  );
+
+  try {
+    localStorage.setItem(
+      'mf-custom-notes',
+      JSON.stringify(updatedNotes)
+    );
+  } catch (e) {
+    alert('Impossible de supprimer la note.');
+    return;
+  }
+
+  customNotes = updatedNotes;
+  editingNoteId = null;
+
+  $('customTitle').value = '';
+  $('customContent').value = '';
+
+  $('customTitle').blur();
+  $('customContent').blur();
+
+  renderCustomNotes();
+  show('home');
+}
+
+
  function renderCustomNotes() {
   document.querySelectorAll('.custom-note')
     .forEach(note => note.remove());
@@ -716,6 +809,9 @@ let rec = null;
 let timer = null;
 
 function show(id) {
+ 
+  $('noteMenu').hidden = true;
+
   if (id !== 'home' &&
       document.body.classList.contains('search-active')) {
     document.getElementById('closeSearch').click();
@@ -993,7 +1089,49 @@ $('reset').onclick = () => {
  $('status').textContent = 'Forçage réinitialisé.';
 };
 
-$('menu').onclick = settings;
+
+
+$('menu').onclick = () => {
+  const noteMenu = $('noteMenu');
+
+  if (!$('editor').hidden) {
+    if (!noteMenu.hidden) {
+      noteMenu.hidden = true;
+      return;
+    }
+
+    const rect = $('menu').getBoundingClientRect();
+
+    noteMenu.hidden = false;
+
+    noteMenu.style.top = (rect.bottom + 8) + 'px';
+
+    noteMenu.style.left = Math.max(
+      16,
+      rect.right - noteMenu.offsetWidth
+    ) + 'px';
+
+  } else {
+    noteMenu.hidden = true;
+    settings();
+  }
+};
+
+$('deleteNote').onclick = () => {
+  $('noteMenu').hidden = true;
+  deleteCustomNote();
+};
+
+document.addEventListener('click', (e) => {
+  if (
+    !$('noteMenu').contains(e.target) &&
+    !$('menu').contains(e.target)
+  ) {
+    $('noteMenu').hidden = true;
+  }
+});
+
+
 $('newNote').onclick = () => {
   editingNoteId = null;
   $('customTitle').value = '';
