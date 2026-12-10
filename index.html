@@ -57,23 +57,28 @@ body:has(#note:not([hidden])) {
   margin-top: 8px;
   margin-bottom: 16px;
 }
- /* Navigation des notes ouvertes */
-body:has(#note:not([hidden])) header button {
+/* Navigation des notes ouvertes */
+body:has(#note:not([hidden])) header button,
+body:has(#editor:not([hidden])) header button:not(#doneNote) {
   color: #111111;
   font-size: 17px;
   font-weight: 500;
 }
- /* Barre de navigation fixe */
-body:has(#note:not([hidden])) header {
+
+/* Barre de navigation fixe */
+body:has(#note:not([hidden])) header,
+body:has(#editor:not([hidden])) header {
   position: sticky;
   top: 0;
   z-index: 20;
   background: #ffffff;
 }
- /* Espacement de la navigation */
-body:has(#note:not([hidden])) header button {
+
+/* Espacement de la navigation */
+body:has(#note:not([hidden])) header button,
+body:has(#editor:not([hidden])) header button:not(#doneNote) {
   padding: 0;
-   min-height: 44px;
+  min-height: 44px;
   min-width: 44px;
 }
 #home h1 {
@@ -418,7 +423,8 @@ body.search-active #newNote {
   gap: 0;
 }
 
-body:has(#note:not([hidden])) .header-actions {
+body:has(#note:not([hidden])) .header-actions,
+body:has(#editor:not([hidden])) .header-actions {
   background: #f8f8f8;
   border: 1px solid #dedede;
   border-radius: 30px;
@@ -1194,7 +1200,7 @@ for(const x of ['home','note','editor','settings'])
     $(x).hidden = x !== id;
 
 $('menu').hidden = false;
-$('shareNote').hidden = id !== 'note';
+$('shareNote').hidden = id !== 'note' && id !== 'editor';
 $('doneNote').hidden = true;
   window.scrollTo(0,0);
 }
@@ -1594,12 +1600,17 @@ $('newNote').onclick = () => {
   $('customTitle').focus();
 };
 $('shareNote').onclick = async () => {
-  const section = $('note');
-  const title = section.querySelector('h1').textContent;
+const isCustomNote = !$('editor').hidden;
 
-  const text = Array.from($('list').children)
-    .map((li, i) => (i + 1) + '. ' + li.textContent)
-    .join('\n');
+const title = isCustomNote
+  ? $('customTitle').value
+  : $('heading').textContent;
+
+const text = isCustomNote
+  ? $('customContent').value
+  : Array.from($('list').children)
+      .map((li, i) => (i + 1) + '. ' + li.textContent)
+      .join('\n');
 
   if (navigator.share) {
     try {
