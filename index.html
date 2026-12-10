@@ -510,7 +510,7 @@ header #doneNote[hidden] {
   justify-content: flex-start;
   gap: 20px;
   padding: 20px;
-  padding-top: 5vh;
+padding-top: 2vh;
   box-sizing: border-box;
   animation: notePreviewAppear 0.18s ease-out;
 }
@@ -552,14 +552,21 @@ user-select: none;
 #notePreviewMenu {
   width: 250px;
   max-width: 100%;
-  background: rgba(245,245,247,0.88);
-  border: 1px solid rgba(255,255,255,0.9);
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,0.65),
+    rgba(245,245,247,0.45)
+  );
+  border: 1px solid rgba(255,255,255,0.85);
   border-radius: 28px;
   padding: 10px 12px;
   box-sizing: border-box;
-  box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  box-shadow:
+    0 12px 35px rgba(0,0,0,0.18),
+    inset 0 2px 5px rgba(255,255,255,0.8),
+    inset 0 -2px 5px rgba(0,0,0,0.05);
+  -webkit-backdrop-filter: blur(25px) saturate(160%);
+  backdrop-filter: blur(25px) saturate(160%);
 }
 
 #notePreviewMenu button {
@@ -689,22 +696,27 @@ user-select: none;
   <div class="previewQuickActions">
 
     <button id="previewShare" type="button" disabled>
-      <svg width="24" height="24" viewBox="0 0 24 24"
+<svg width="24" height="24" viewBox="0 0 24 24">
+  <rect x="4" y="9" width="16" height="13" rx="3"
+        fill="currentColor"/>
+  <path d="M12 16V2"
+        stroke="#eee" stroke-width="3.5"/>
+  <path d="M12 9V2M8 6L12 2L16 6"
         fill="none" stroke="currentColor"
-        stroke-width="1.8" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M12 16V3M7 8l5-5 5 5"/>
-        <path d="M7 11H5v10h14V11h-2"/>
-      </svg>
+        stroke-width="1.7" stroke-linecap="round"
+        stroke-linejoin="round"/>
+</svg>
       <span>Partager</span>
     </button>
 
     <button id="previewMove" type="button" disabled>
-      <svg width="24" height="24" viewBox="0 0 24 24"
-        fill="none" stroke="currentColor"
-        stroke-width="1.8" stroke-linejoin="round">
-        <path d="M3 5h7l3 3h8v12H3z"/>
-      </svg>
+ <svg width="24" height="24" viewBox="0 0 24 24">
+  <path d="M3 4H9L12 7H21Q23 7 23 9V19Q23 21 21 21H3Q1 21 1 19V6Q1 4 3 4Z"
+        fill="currentColor"/>
+  <path d="M3.5 9H20.5"
+        stroke="#eee" stroke-width="1.4"
+        stroke-linecap="round"/>
+</svg>
       <span>Déplacer</span>
     </button>
 
