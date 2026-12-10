@@ -844,7 +844,10 @@ user-select: none;
   <h2 class="notes-period">Aujourd'hui</h2>
   <div id="todayNotes"></div>
 </div>
-
+<div id="yesterdayGroup" hidden>
+  <h2 class="notes-period">Hier</h2>
+  <div id="yesterdayNotes"></div>
+</div>
 <div id="weekGroup">
   <h2 class="notes-period">7 jours précédents</h2>
   <div id="weekNotes">
@@ -1140,7 +1143,9 @@ if (note.pinned) {
   $('pinnedNotes').append(card);
 } else if (date >= today) {
   $('todayNotes').append(card);
-    } else if (date >= week) {
+} else if (date >= yesterday) {
+  $('yesterdayNotes').append(card);
+} else if (date >= week) {
       $('open').before(card);
     } else if (date >= month) {
       $('monthNotes').append(card);
@@ -1152,7 +1157,8 @@ $('pinnedGroup').hidden =
   !$('pinnedNotes').children.length;
   $('todayGroup').hidden =
     !$('todayNotes').children.length;
-
+$('yesterdayGroup').hidden =
+  !$('yesterdayNotes').children.length;
   $('monthGroup').hidden =
     !$('monthNotes').children.length;
 
@@ -1677,6 +1683,8 @@ function updateNotesSearch() {
 });
 $('pinnedGroup').hidden =
   !$('pinnedNotes').querySelector('.note:not([hidden])');
+ $('yesterdayGroup').hidden =
+  !$('yesterdayNotes').querySelector('.note:not([hidden])');
   clearSearch.hidden = notesSearch.value.length === 0;
 
   const resultsHeader = document.getElementById('searchResultsHeader');
