@@ -760,7 +760,7 @@ user-select: none;
       <span>Verrouiller la note</span>
     </button>
 
-    <button id="previewDuplicate" type="button" disabled>
+<button id="previewDuplicate" type="button">
       <svg width="24" height="24" viewBox="0 0 24 24"
         fill="none" stroke="currentColor"
         stroke-width="1.8" stroke-linejoin="round">
@@ -1400,7 +1400,37 @@ $('deleteNote').onclick = () => {
 $('previewDelete').onclick = () => {
   deleteCustomNote();
 };
+$('previewDuplicate').onclick = () => {
+  const original = customNotes.find(
+    note => note.id === editingNoteId
+  );
 
+  if (!original) return;
+
+  const duplicate = {
+    id: crypto.randomUUID(),
+    title: original.title,
+    content: original.content,
+    updatedAt: Date.now()
+  };
+
+  const updatedNotes = [duplicate, ...customNotes];
+
+  try {
+    localStorage.setItem(
+      'mf-custom-notes',
+      JSON.stringify(updatedNotes)
+    );
+
+    customNotes = updatedNotes;
+    $('notePreviewOverlay').hidden = true;
+    editingNoteId = null;
+    renderCustomNotes();
+
+  } catch (e) {
+    alert('Impossible de dupliquer la note.');
+  }
+};
 $('notePreviewOverlay').onclick = (e) => {
   if (e.target === $('notePreviewOverlay')) {
     $('notePreviewOverlay').hidden = true;
