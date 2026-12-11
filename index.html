@@ -1159,6 +1159,38 @@ if (!text) {
 
   $('doneNote').hidden = false;
 });
+ $('richContent').addEventListener('beforeinput', (e) => {
+  if (e.inputType !== 'insertParagraph' &&
+      e.inputType !== 'insertLineBreak') return;
+
+  const selection = window.getSelection();
+  if (!selection || !selection.anchorNode) return;
+
+  const node = selection.anchorNode;
+  const element = node.nodeType === 1
+    ? node
+    : node.parentElement;
+
+  const row = element.closest('.checklist-row');
+  if (!row) return;
+
+  e.preventDefault();
+
+  const newRow = createChecklistRow();
+  row.after(newRow);
+
+  const label = newRow.querySelector('.checklist-text');
+  label.focus();
+
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  range.collapse(true);
+
+  selection.removeAllRanges();
+  selection.addRange(range);
+
+  $('doneNote').hidden = false;
+});
  function restoreRichContent(html) {
   const editor = $('richContent');
   const template = document.createElement('template');
