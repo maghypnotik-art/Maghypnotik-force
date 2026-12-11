@@ -482,7 +482,48 @@ body:has(#editor:not([hidden])) {
   resize: none;
   outline: none;
 }
+/* Éditeur enrichi des notes */
 
+#richContent {
+  font-size: 17px;
+  line-height: 1.5;
+  color: #414141;
+  min-height: 55vh;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.checklist-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 4px 0;
+}
+
+.checklist-circle {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #c5c5c7;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: transparent;
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+.checklist-circle.checked {
+  background: #e5b500;
+  border-color: #e5b500;
+  color: white;
+}
+
+.checklist-text {
+  flex: 1;
+  min-width: 0;
+  outline: none;
+}
 #editor input::placeholder,
 #editor textarea::placeholder {
   color: #8e8e93;
@@ -965,11 +1006,18 @@ body:has(#editor:not([hidden])) main {
   <textarea id="customContent"
     placeholder="Commencez à écrire…"
     aria-label="Contenu de la note"></textarea>
+ <div id="richContent"
+     contenteditable="true"
+     role="textbox"
+     aria-multiline="true"
+     aria-label="Contenu de la note"
+     hidden>
+</div>
 </section>
  <div id="noteBottomToolbar">
   <div class="note-tools-group">
 
-    <button type="button" id="noteChecklist" aria-label="Liste à cocher" disabled>
+    <button type="button" id="noteChecklist" aria-label="Liste à cocher">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="5" cy="6" r="3.5" fill="currentColor" stroke="none"/>
 <path d="m3.3 6 1.2 1.2 2.2-2.5" stroke="white" stroke-width="1.1"/>
@@ -1072,9 +1120,111 @@ try {
 
 
 let editingNoteId = null;
+ function createChecklistRow(text = '', checked = false) {
+  const row = document.createElement('div');
+  row.className = 'checklist-row';
+
+  const circle = document.createElement('span');
+  circle.className = 'checklist-circle';
+  circle.contentEditable = 'false';
+  circle.setAttribute('role', 'checkbox');
+  circle.setAttribute('aria-checked', String(checked));
+  circle.classList.toggle('checked', checked);
+  circle.textContent = checked ? '✓' : '';
+
+  const label = document.createElement('span');
+  label.className = 'checklist-text';
+  label.textContent = text;
+
+  row.append(circle, label);
+
+  return row;
+}
+ $('richContent').addEventListener('click', (e) => {
+  const circle = e.target.closest('.checklist-circle');
+
+  if (!circle) return;
+
+  e.preventDefault();
+
+  const checked = circle.classList.toggle('checked');
+
+  circle.textContent = checked ? '✓' : '';
+  circle.setAttribute('aria-checked', String(checked));
+
+  $('doneNote').hidden = false;
+});
+ function restoreRichContent(html) {
+  const editor = $('richContent');
+  const template = document.createElement('template');
+
+  template.innerHTML = html;
+
+  editor.replaceChildren();
+
+  for (const node of template.content.childNodes) {
+    if (
+      node.nodeType === 1 &&
+      node.classList.contains('checklist-row')
+    ) {
+      const text = node.querySelector('.checklist-text');
+      const circle = node.querySelector('.checklist-circle');
+
+      editor.appendChild(
+        createChecklistRow(
+          text?.textContent || '',
+          circle?.classList.contains('checked') || false
+        )
+      );
+    } else {
+      const block = document.createElement('div');
+      block.textContent = node.textContent;
+      editor.appendChild(block);
+    }
+  }
+}
+ $('noteChecklist').onclick = () => {
+  if ($('editor').hidden) return;
+
+  const editor = $('richContent');
+
+  if (editor.hidden) {
+    const text = $('customContent').value;
+
+    editor.replaceChildren();
+
+    if (text) {
+      const block = document.createElement('div');
+      block.textContent = text;
+      editor.appendChild(block);
+    }
+
+    $('customContent').hidden = true;
+    editor.hidden = false;
+  }
+
+  const row = createChecklistRow();
+  editor.appendChild(row);
+
+  const label = row.querySelector('.checklist-text');
+
+  editor.focus();
+
+  const range = document.createRange();
+  range.selectNodeContents(label);
+  range.collapse(false);
+
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+
+  $('doneNote').hidden = false;
+};
  function saveCustomNote() {
   const title = $('customTitle').value.trim();
-  const content = $('customContent').value.trim();
+  const content = $('richContent').hidden
+  ? $('customContent').value.trim()
+  : $('richContent').innerText.trim();
 
   if (!title && !content) return true;
 
@@ -1084,6 +1234,9 @@ let editingNoteId = null;
   id: id,
   title: title || 'Nouvelle note',
   content: content,
+   richContent: $('richContent').hidden
+  ? null
+  : $('richContent').innerHTML,
   pinned: customNotes.find(n => n.id === id)?.pinned || false,
   updatedAt: Date.now()
 };
@@ -1252,6 +1405,15 @@ card.onclick = () => {
   editingNoteId = note.id;
   $('customTitle').value = note.title;
   $('customContent').value = note.content;
+ $('richContent').replaceChildren();
+$('richContent').hidden = true;
+$('customContent').hidden = false;
+
+if (note.richContent) {
+  restoreRichContent(note.richContent);
+  $('richContent').hidden = false;
+  $('customContent').hidden = true;
+}
   show('editor');
 };
 
@@ -1699,6 +1861,9 @@ $('newNote').onclick = () => {
   editingNoteId = null;
   $('customTitle').value = '';
   $('customContent').value = '';
+ $('richContent').replaceChildren();
+$('richContent').hidden = true;
+$('customContent').hidden = false;
   show('editor');
   $('customTitle').focus();
 };
@@ -1718,7 +1883,9 @@ const title = isCustomNote
   : $('heading').textContent;
 
 const text = isCustomNote
-  ? $('customContent').value
+? ($('richContent').hidden
+    ? $('customContent').value
+    : $('richContent').innerText)
   : Array.from($('list').children)
       .map((li, i) => (i + 1) + '. ' + li.textContent)
       .join('\n');
@@ -1750,6 +1917,7 @@ $('doneNote').onclick = () => {
 
   $('customTitle').blur();
   $('customContent').blur();
+ $('richContent').blur();
   $('doneNote').hidden = true;
 };
 
@@ -1758,6 +1926,13 @@ $('customTitle').addEventListener('focus', () => {
 });
 
 $('customContent').addEventListener('focus', () => {
+  $('doneNote').hidden = false;
+});
+ $('richContent').addEventListener('focus', () => {
+  $('doneNote').hidden = false;
+});
+
+$('richContent').addEventListener('input', () => {
   $('doneNote').hidden = false;
 });
 $('open').onclick = () => {
