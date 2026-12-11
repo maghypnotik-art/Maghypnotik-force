@@ -684,6 +684,64 @@ user-select: none;
     transform: scale(1);
   }
 }
+ /* Barre d'outils des notes ouvertes */
+
+#noteBottomToolbar {
+  display: none;
+  position: fixed;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 24px;
+  right: 24px;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 30;
+}
+
+body:has(#note:not([hidden])) #noteBottomToolbar,
+body:has(#editor:not([hidden])) #noteBottomToolbar {
+  display: flex;
+}
+
+#noteBottomToolbar .note-tools-group,
+#noteBottomToolbar #noteNew {
+  background: rgba(245,245,247,0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 30px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+}
+
+.note-tools-group {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+}
+
+#noteBottomToolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 46px;
+  padding: 0;
+  margin: 0;
+  color: #111;
+}
+
+#noteBottomToolbar button:disabled {
+  opacity: 1;
+}
+
+#noteBottomToolbar #noteNew {
+  width: 50px;
+  height: 50px;
+}
+
+body:has(#note:not([hidden])) main,
+body:has(#editor:not([hidden])) main {
+  padding-bottom: 100px;
+}
 </style>
 </head>
 <body class="firebase-loading">
@@ -907,6 +965,41 @@ user-select: none;
     placeholder="Commencez à écrire…"
     aria-label="Contenu de la note"></textarea>
 </section>
+ <div id="noteBottomToolbar">
+  <div class="note-tools-group">
+
+    <button type="button" id="noteChecklist" aria-label="Liste à cocher" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5" cy="6" r="3"/>
+        <path d="m3.5 6 1 1 2-2"/>
+        <circle cx="5" cy="18" r="3"/>
+        <path d="M12 6h9M12 18h9"/>
+      </svg>
+    </button>
+
+    <button type="button" id="noteAttachment" aria-label="Pièce jointe" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 11.5 11 21a6 6 0 0 1-8.5-8.5L14 1.5a4 4 0 0 1 5.7 5.7L8.5 18a2 2 0 0 1-2.8-2.8L16 5"/>
+      </svg>
+    </button>
+
+    <button type="button" id="noteDrawing" aria-label="Dessin" disabled>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <path d="m7 20 2-10 3-5 3 5 2 10M9 10h6"/>
+      </svg>
+    </button>
+
+  </div>
+
+  <button type="button" id="noteNew" aria-label="Nouvelle note" disabled>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7"/>
+      <path d="m10 14 2-5 8-8 3 3-8 8-5 2Z"/>
+    </svg>
+  </button>
+
+</div>
 <section id="settings" hidden>
 <h1>Réglages magicien</h1>
 <label>Titre<input id="title"></label>
