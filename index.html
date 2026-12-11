@@ -730,7 +730,7 @@ user-select: none;
 #noteBottomToolbar {
   display: none;
   position: fixed;
-  bottom: calc(-7px + env(safe-area-inset-bottom));
+  bottom: var(--note-toolbar-bottom, calc(-7px + env(safe-area-inset-bottom)));
   left: 24px;
   right: 24px;
   align-items: center;
@@ -1940,6 +1940,38 @@ $('customContent').addEventListener('focus', () => {
 $('richContent').addEventListener('input', () => {
   $('doneNote').hidden = false;
 });
+ function updateNoteToolbarPosition() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+
+  const keyboardHeight = Math.max(
+    0,
+    window.innerHeight - viewport.height - viewport.offsetTop
+  );
+
+  if (keyboardHeight > 100 && viewport.scale === 1) {
+    document.documentElement.style.setProperty(
+      '--note-toolbar-bottom',
+      (keyboardHeight + 8) + 'px'
+    );
+  } else {
+    document.documentElement.style.removeProperty(
+      '--note-toolbar-bottom'
+    );
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener(
+    'resize', updateNoteToolbarPosition
+  );
+
+  window.visualViewport.addEventListener(
+    'scroll', updateNoteToolbarPosition
+  );
+
+  updateNoteToolbarPosition();
+}
 $('open').onclick = () => {
  draw();
  show('note');
