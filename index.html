@@ -1134,7 +1134,12 @@ let editingNoteId = null;
 
   const label = document.createElement('span');
   label.className = 'checklist-text';
-  label.textContent = text;
+  label.contentEditable = 'true';
+label.textContent = text;
+
+if (!text) {
+  label.appendChild(document.createElement('br'));
+}
 
   row.append(circle, label);
 
@@ -1208,11 +1213,11 @@ let editingNoteId = null;
 
   const label = row.querySelector('.checklist-text');
 
-  editor.focus();
+  label.focus();
 
   const range = document.createRange();
   range.selectNodeContents(label);
-  range.collapse(false);
+  range.collapse(true);
 
   const selection = window.getSelection();
   selection.removeAllRanges();
