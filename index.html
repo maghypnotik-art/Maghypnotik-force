@@ -1346,7 +1346,13 @@ $('noteChecklist').onclick = () => {
     const block = document.createElement('div');
     block.appendChild(document.createElement('br'));
 
-    activeRow.after(block);
+const label = activeRow.querySelector('.checklist-text');
+
+if (label && !label.textContent.trim()) {
+  activeRow.replaceWith(block);
+} else {
+  activeRow.after(block);
+}
     target = block;
   } else {
     const row = createChecklistRow();
