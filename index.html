@@ -426,6 +426,13 @@ body.search-active #newNote {
   display: flex;
   align-items: center;
   gap: 0;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+header > #doneNote {
+  margin-left: 10px;
+  flex-shrink: 0;
 }
 
 body:has(#note:not([hidden])) .header-actions,
@@ -784,6 +791,60 @@ body:has(#note:not([hidden])) main,
 body:has(#editor:not([hidden])) main {
   padding-bottom: 100px;
 }
+ 
+/* Barre d'outils pendant la saisie */
+
+body.keyboard-open #noteBottomToolbar {
+  left: 8px;
+  right: 8px;
+}
+
+body.keyboard-open #noteBottomToolbar #noteNew {
+  display: none;
+}
+
+body.keyboard-open #noteBottomToolbar .note-tools-group {
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: space-evenly;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body.keyboard-open #noteBottomToolbar .note-tools-group::-webkit-scrollbar {
+  display: none;
+}
+
+body.keyboard-open #noteBottomToolbar .note-tools-group button {
+  flex-shrink: 0;
+  width: 72px;
+  height: 44px;
+}
+
+#customTitle,
+#customContent,
+#richContent {
+  caret-color: #DDB333;
+}
+
+/* Icônes réservées au mode saisie */
+
+body:not(.keyboard-open) #noteBottomToolbar .keyboard-only {
+  display: none;
+}
+
+body.keyboard-open #noteBottomToolbar .keyboard-only {
+  display: flex;
+}
+
+body.keyboard-open #noteBottomToolbar .note-tools-group {
+  justify-content: flex-start;
+}
+
+body.keyboard-open #noteBottomToolbar .note-tools-group button {
+  flex: 1 0 72px;
+}
+
 </style>
 </head>
 <body class="firebase-loading">
@@ -795,15 +856,7 @@ body:has(#editor:not([hidden])) main {
   </svg>
 </button>
 <div class="header-actions">
- <button id="doneNote" type="button" aria-label="Valider la note" hidden>
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M5 12L10 17L19 7"
-      stroke="currentColor"
-      stroke-width="2.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"/>
-  </svg>
-</button>
+
   <button id="shareNote" aria-label="Partager" hidden>
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <path d="M12 15V2M7 7L12 2L17 7"/>
@@ -812,6 +865,15 @@ body:has(#editor:not([hidden])) main {
   </button>
   <button id="menu">•••</button>
 </div>
+  <button id="doneNote" type="button" aria-label="Valider la note" hidden>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+    <path d="M5 12L10 17L19 7"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"/>
+  </svg>
+</button>
 </header>
 
 <div id="noteMenu" hidden>
@@ -1017,6 +1079,10 @@ body:has(#editor:not([hidden])) main {
  <div id="noteBottomToolbar">
   <div class="note-tools-group">
 
+<button type="button" id="noteFormat" class="keyboard-only" aria-label="Mise en forme" disabled>
+  <span style="font-size: 23px; font-weight: 400;">Aa</span>
+</button>
+
     <button type="button" id="noteChecklist" aria-label="Liste à cocher">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="5" cy="6" r="3.5" fill="currentColor" stroke="none"/>
@@ -1025,6 +1091,13 @@ body:has(#editor:not([hidden])) main {
 <path d="M12 6h10M12 18h10"/>
       </svg>
     </button>
+
+<button type="button" id="noteTable" class="keyboard-only" aria-label="Tableau" disabled>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="4" width="20" height="16" rx="2"/>
+    <path d="M2 9.3H22 M2 14.7H22 M12 4V20"/>
+  </svg>
+</button>
 
     <button type="button" id="noteAttachment" aria-label="Pièce jointe" disabled>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1040,6 +1113,12 @@ body:has(#editor:not([hidden])) main {
 <path d="M12 5 10.5 8.5h3Z" fill="currentColor" stroke="none"/>
       </svg>
     </button>
+
+<button type="button" id="noteAudio" class="keyboard-only" aria-label="Enregistrement audio" disabled>
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+    <path d="M3 10V14 M7 6V18 M12 3V21 M17 6V18 M21 10V14"/>
+  </svg>
+</button>
 
   </div>
 
@@ -2010,6 +2089,11 @@ $('richContent').addEventListener('input', () => {
     0,
     window.innerHeight - viewport.height - viewport.offsetTop
   );
+
+document.body.classList.toggle(
+  'keyboard-open',
+  keyboardHeight > 100 && viewport.scale === 1
+);
 
   if (keyboardHeight > 100 && viewport.scale === 1) {
     document.documentElement.style.setProperty(
