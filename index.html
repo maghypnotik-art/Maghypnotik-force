@@ -1364,7 +1364,7 @@ if (label && !label.textContent.trim()) {
 
   const range = document.createRange();
   range.selectNodeContents(target);
-  range.collapse(true);
+  range.collapse(false);
 
   selection.removeAllRanges();
   selection.addRange(range);
