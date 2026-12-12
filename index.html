@@ -1344,7 +1344,7 @@ $('noteChecklist').onclick = () => {
 
   if (activeRow) {
     const block = document.createElement('div');
-    block.appendChild(document.createElement('br'));
+    block.textContent = '\u200B';
 
 const label = activeRow.querySelector('.checklist-text');
 
