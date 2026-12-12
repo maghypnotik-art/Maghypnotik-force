@@ -1220,10 +1220,31 @@ if (!text) {
     }
   }
 }
- $('noteChecklist').onclick = () => {
+ 
+$('noteChecklist').onmousedown = (e) => {
+  e.preventDefault();
+};
+
+$('noteChecklist').onclick = () => {
   if ($('editor').hidden) return;
 
   const editor = $('richContent');
+  const selection = window.getSelection();
+
+  let activeRow = null;
+
+  if (!editor.hidden && selection.anchorNode) {
+    const node = selection.anchorNode;
+    const element = node.nodeType === 1
+      ? node
+      : node.parentElement;
+
+    activeRow = element.closest('.checklist-row');
+
+    if (activeRow && !editor.contains(activeRow)) {
+      activeRow = null;
+    }
+  }
 
   if (editor.hidden) {
     const text = $('customContent').value;
@@ -1240,23 +1261,32 @@ if (!text) {
     editor.hidden = false;
   }
 
-  const row = createChecklistRow();
-  editor.appendChild(row);
+  let target;
 
-  const label = row.querySelector('.checklist-text');
+  if (activeRow) {
+    const block = document.createElement('div');
+    block.appendChild(document.createElement('br'));
 
-  label.focus();
+    activeRow.after(block);
+    target = block;
+  } else {
+    const row = createChecklistRow();
+    editor.appendChild(row);
+    target = row.querySelector('.checklist-text');
+  }
+
+  target.focus();
 
   const range = document.createRange();
-  range.selectNodeContents(label);
+  range.selectNodeContents(target);
   range.collapse(true);
 
-  const selection = window.getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
 
   $('doneNote').hidden = false;
 };
+
  function saveCustomNote() {
   const title = $('customTitle').value.trim();
   const content = $('richContent').hidden
